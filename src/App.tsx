@@ -40,6 +40,7 @@ import FMCAnalyticsScreen from "./pages/fmc/FMCAnalyticsScreen";
 import FMCAlertsScreen from "./pages/fmc/FMCAlertsScreen";
 import FMCDischargeScreen from "./pages/fmc/FMCDischargeScreen";
 import PHCStaffManagementScreen from "./pages/phc/PHCStaffManagementScreen";
+import PHCClinicianManagementScreen from "./pages/phc/PHCClinicianManagementScreen";
 // PHC screens
 import PHCStaffLoginScreen from "./pages/phc/PHCStaffLoginScreen";
 // STH screens
@@ -74,6 +75,8 @@ import STTHDashboardScreen from "./pages/stth/STTHDashboardScreen";
 import FTHDashboardScreen from "./pages/fth/FTHDashboardScreen";
 import HMODashboardScreen from "./pages/hmo/HMODashboardScreen";
 import ClinicDashboardScreen from "./pages/clinic/ClinicDashboardScreen";
+import ClinicStaffManagementScreen from "./pages/clinic/ClinicStaffManagementScreen";
+import ClinicClinicianManagementScreen from "./pages/clinic/ClinicClinicianManagementScreen";
 import PVTDashboardScreen from "./pages/pvt/PVTDashboardScreen";
 import PTTHDashboardScreen from "./pages/ptth/PTTHDashboardScreen";
 // Admin imports
@@ -297,6 +300,7 @@ const App = () => {
                       <Route path="/phc/alerts" element={<PHCNotificationsScreen />} />
                       <Route path="/phc/settings" element={<PHCProfileSettingsScreen />} />
                       <Route path="/phc/staff" element={<PHCStaffManagementScreen />} />
+                      <Route path="/phc/clinicians" element={<PHCClinicianManagementScreen />} />
                     </Route>
                     {/* STH Routes */}
                     <Route path="/sth/login" element={<STHStaffLoginScreen />} />
@@ -332,6 +336,8 @@ const App = () => {
                     <Route path="/clinic/register-patient" element={<RegisterPatientScreen facility="cln" themeColor="orange" facilityName="Private Clinic" />} />
                     <Route path="/clinic" element={<ClinicLayout />}>
                       <Route path="/clinic/dashboard" element={<ClinicDashboardScreen />} />
+                      <Route path="/clinic/staff" element={<ClinicStaffManagementScreen />} />
+                      <Route path="/clinic/clinicians" element={<ClinicClinicianManagementScreen />} />
                     </Route>
                     {/* Private Hospital Routes */}
                     <Route path="/pvt/login" element={<PrivateHospitalLoginScreen />} />

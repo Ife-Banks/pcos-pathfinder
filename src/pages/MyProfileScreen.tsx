@@ -23,13 +23,32 @@ import {
   EyeOff,
   Pencil,
   Check,
+  Hospital,
+  Landmark,
+  Ambulance,
+  FlaskConical,
+  HelpCircle,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { settingsService, Device, ProfileData } from "@/services/settingsService";
+import { onboardingAPI } from "@/services/onboardingService";
+import { directPatientService } from "@/services/directPatientService";
 import { dashboardService, UserProfile } from "@/services/dashboardService";
 import { checkinService } from "@/services/checkinService";
 import { toast } from "@/hooks/use-toast";
@@ -129,6 +148,12 @@ const MyProfileScreen = () => {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [todayStatus, setTodayStatus] = useState<{ completeness_pct: number } | null>(null);
+  const [hccDetail, setHccDetail] = useState<{ name: string; lga?: string | null } | null>(null);
+  const [fmcDetail, setFmcDetail] = useState<{ name: string } | null>(null);
+  const [isDirectPatient, setIsDirectPatient] = useState(false);
+  const [emergencyPicks, setEmergencyPicks] = useState<
+    { name: string; level?: string; state?: string; lga?: string; priority: number }[]
+  >([]);
 
   // Change password modal state
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -159,17 +184,48 @@ const MyProfileScreen = () => {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [profileRes, profileDataRes, devicesRes, todayRes] = await Promise.allSettled([
+      const [profileRes, profileDataRes, devicesRes, todayRes, onboardingRes, directStatusRes] = await Promise.allSettled([
         dashboardService.getUserProfile(),
         settingsService.getProfile(),
         settingsService.getDevices(),
         checkinService.getTodayStatus(),
+        onboardingAPI.getProfile(),
+        directPatientService.getStatus(),
       ]);
 
       if (profileRes.status === 'fulfilled') setUserProfile(profileRes.value.data);
       if (profileDataRes.status === 'fulfilled') setProfileData(profileDataRes.value.data);
       if (devicesRes.status === 'fulfilled') setDevices(devicesRes.value.data);
       if (todayRes.status === 'fulfilled') setTodayStatus(todayRes.value.data);
+      if (onboardingRes.status === 'fulfilled') {
+        const data = onboardingRes.value?.data ?? {};
+        setHccDetail(data.registered_hcc_detail ?? null);
+        setFmcDetail(data.escalation_fmc_detail ?? null);
+      }
+      if (directStatusRes.status === 'fulfilled') {
+        const statusPayload = (directStatusRes.value as any)?.data ?? directStatusRes.value;
+        const isDirect = Boolean(statusPayload?.is_direct);
+        setIsDirectPatient(isDirect);
+        if (isDirect) {
+          try {
+            const res: any = await directPatientService.getEmergencyHospitals();
+            const list: any[] = Array.isArray(res?.data) ? res.data : (res?.data?.picks ?? res?.picks ?? []);
+            setEmergencyPicks(
+              [...list]
+                .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0))
+                .map((p) => ({
+                  name: p.hospital_name ?? p.hospital?.name ?? 'Hospital',
+                  level: p.hospital_level ?? p.hospital?.level,
+                  state: p.hospital_state ?? p.hospital?.state,
+                  lga: p.hospital_lga ?? p.hospital?.lga,
+                  priority: p.priority ?? 0,
+                }))
+            );
+          } catch {
+            setEmergencyPicks([]);
+          }
+        }
+      }
     } catch (err: any) {
       if (err?.status === 401) {
         localStorage.removeItem('access_token');
@@ -382,6 +438,65 @@ const MyProfileScreen = () => {
                 </CardContent>
               </Card>
             </motion.div>
+
+            {((hccDetail?.name || fmcDetail?.name) || (isDirectPatient && emergencyPicks.length > 0)) && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+                <Card className="border border-gray-200">
+                  <CardContent className="p-4">
+                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-3">
+                      {isDirectPatient && !hccDetail?.name && !fmcDetail?.name ? 'Emergency Hospitals' : 'Health Centre'}
+                    </p>
+                    {hccDetail?.name && (
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#E8F5E9' }}>
+                          <Hospital className="h-4 w-4" style={{ color: '#2E7D32' }} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-gray-400">Your PHC</p>
+                          <p className="text-sm font-medium text-gray-900 truncate">
+                            {hccDetail.name}{hccDetail.lga ? ` · ${hccDetail.lga}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    {fmcDetail?.name && (
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#E3F2FD' }}>
+                          <Landmark className="h-4 w-4" style={{ color: '#1565C0' }} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-gray-400">Specialist Centre</p>
+                          <p className="text-sm font-medium text-gray-900 truncate">{fmcDetail.name}</p>
+                        </div>
+                      </div>
+                    )}
+                    {isDirectPatient && !hccDetail?.name && !fmcDetail?.name &&
+                      emergencyPicks.map((pick) => (
+                        <div key={pick.priority} className="flex items-center gap-3 mb-2 last:mb-0">
+                          <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#FFF3E0' }}>
+                            <Ambulance className="h-4 w-4" style={{ color: '#E65100' }} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-semibold text-gray-400">
+                              Emergency Hospital{emergencyPicks.length > 1 ? ` · #${pick.priority}` : ''}
+                            </p>
+                            <p className="text-sm font-medium text-gray-900 truncate">
+                              {pick.name}{pick.state ? ` · ${pick.state}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    <button
+                      onClick={() => navigate("/onboarding/step/7")}
+                      className="mt-3 ml-auto flex items-center gap-1 text-xs font-medium"
+                      style={{ color: TEAL }}
+                    >
+                      Manage health centre <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
               <div className="flex items-center justify-between mb-3">
@@ -603,6 +718,34 @@ const MyProfileScreen = () => {
               </Card>
             </motion.div>
 
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Health Data
+              </h3>
+              <Card className="border border-gray-200">
+                <CardContent className="p-0 divide-y divide-gray-100">
+                  <button
+                    onClick={() => navigate("/lab-results")}
+                    className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors text-left"
+                  >
+                    <FlaskConical className="h-5 w-5 text-gray-400" />
+                    <span className="flex-1 font-display font-medium text-gray-900 text-sm">Lab Uploads</span>
+                    <ChevronRight className="h-4 w-4 text-gray-400" />
+                  </button>
+                  {profileData?.gender !== 'male' && (
+                    <button
+                      onClick={() => navigate("/cycle-history")}
+                      className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors text-left"
+                    >
+                      <Calendar className="h-5 w-5 text-gray-400" />
+                      <span className="flex-1 font-display font-medium text-gray-900 text-sm">Cycle History</span>
+                      <ChevronRight className="h-4 w-4 text-gray-400" />
+                    </button>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
               <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
                 Settings
@@ -620,6 +763,32 @@ const MyProfileScreen = () => {
                       <ChevronRight className="h-4 w-4 text-gray-400" />
                     </button>
                   ))}
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28 }}>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Support
+              </h3>
+              <Card className="border border-gray-200">
+                <CardContent className="p-0 divide-y divide-gray-100">
+                  <button
+                    onClick={() => navigate("/faq")}
+                    className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors text-left"
+                  >
+                    <HelpCircle className="h-5 w-5 text-gray-400" />
+                    <span className="flex-1 font-display font-medium text-gray-900 text-sm">Help & FAQ</span>
+                    <ChevronRight className="h-4 w-4 text-gray-400" />
+                  </button>
+                  <button
+                    onClick={() => navigate("/contact")}
+                    className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors text-left"
+                  >
+                    <MessageSquare className="h-5 w-5 text-gray-400" />
+                    <span className="flex-1 font-display font-medium text-gray-900 text-sm">Send Feedback</span>
+                    <ChevronRight className="h-4 w-4 text-gray-400" />
+                  </button>
                 </CardContent>
               </Card>
             </motion.div>
@@ -744,15 +913,35 @@ const MyProfileScreen = () => {
             </AnimatePresence>
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-              <Button
-                variant="outline"
-                className="w-full text-red-600 border-red-200 hover:bg-red-50"
-                onClick={handleSignOut}
-                disabled={signingOut}
-              >
-                {signingOut ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                Sign Out
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full text-red-600 border-red-200 hover:bg-red-50"
+                    disabled={signingOut}
+                  >
+                    {signingOut ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                    Sign Out
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Log out?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      You will need to sign in again to access your health data.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-red-600 hover:bg-red-700"
+                      onClick={handleSignOut}
+                    >
+                      Log out
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </motion.div>
           </>
         )}

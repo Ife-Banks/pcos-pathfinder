@@ -3,7 +3,7 @@ import { useLocation, useNavigate, Link, Outlet } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import {
   Home, Users, UserPlus, MessageCircle, ArrowUpRight,
-  BarChart3, Settings, Bell, LogOut, Menu, X
+  BarChart3, Settings, Bell, LogOut, Menu, X, Stethoscope
 } from 'lucide-react';
 import { phcAPI } from '@/services/phcService';
 
@@ -13,6 +13,7 @@ const navItems = [
   { label: 'Advice',     icon: MessageCircle,  path: '/phc/advice' },
   { label: 'Escalation', icon: ArrowUpRight,   path: '/phc/escalation' },
   { label: 'Staff',      icon: Users,          path: '/phc/staff', adminOnly: true },
+  { label: 'Clinicians', icon: Stethoscope,    path: '/phc/clinicians', adminOnly: true },
   { label: 'Analytics',  icon: BarChart3,      path: '/phc/analytics' },
   { label: 'Alerts',     icon: Bell,           path: '/phc/alerts' },
   { label: 'Settings',   icon: Settings,       path: '/phc/settings' },
