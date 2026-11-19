@@ -77,6 +77,12 @@ import HMODashboardScreen from "./pages/hmo/HMODashboardScreen";
 import ClinicDashboardScreen from "./pages/clinic/ClinicDashboardScreen";
 import ClinicStaffManagementScreen from "./pages/clinic/ClinicStaffManagementScreen";
 import ClinicClinicianManagementScreen from "./pages/clinic/ClinicClinicianManagementScreen";
+import ClinicRecordsScreen from "./pages/clinic/ClinicRecordsScreen";
+import ClinicWalkInRegistrationScreen from "./pages/clinic/ClinicWalkInRegistrationScreen";
+import ClinicConsultationScreen from "./pages/clinic/ClinicConsultationScreen";
+import ClinicPrescriptionsScreen from "./pages/clinic/ClinicPrescriptionsScreen";
+import ClinicAnalyticsScreen from "./pages/clinic/ClinicAnalyticsScreen";
+import ClinicProfileScreen from "./pages/clinic/ClinicProfileScreen";
 import PVTDashboardScreen from "./pages/pvt/PVTDashboardScreen";
 import PTTHDashboardScreen from "./pages/ptth/PTTHDashboardScreen";
 // Admin imports
@@ -332,12 +338,18 @@ const App = () => {
                     </Route>
 {/* Clinic Routes */}
                     <Route path="/clinic/login" element={<ClinicStaffLoginScreen />} />
-                    <Route path="/clinic/patients" element={<PatientsListScreen facility="cln" facilityName="Private Clinic" themeColor="orange" />} />
                     <Route path="/clinic/register-patient" element={<RegisterPatientScreen facility="cln" themeColor="orange" facilityName="Private Clinic" />} />
                     <Route path="/clinic" element={<ClinicLayout />}>
                       <Route path="/clinic/dashboard" element={<ClinicDashboardScreen />} />
                       <Route path="/clinic/staff" element={<ClinicStaffManagementScreen />} />
                       <Route path="/clinic/clinicians" element={<ClinicClinicianManagementScreen />} />
+                      <Route path="/clinic/records" element={<ClinicRecordsScreen />} />
+                      <Route path="/clinic/patients" element={<PatientsListScreen facility="cln" facilityName="Specialist Clinic" themeColor="orange" />} />
+                      <Route path="/clinic/register" element={<ClinicWalkInRegistrationScreen />} />
+                      <Route path="/clinic/consultation" element={<ClinicConsultationScreen />} />
+                      <Route path="/clinic/prescriptions" element={<ClinicPrescriptionsScreen />} />
+                      <Route path="/clinic/analytics" element={<ClinicAnalyticsScreen />} />
+                      <Route path="/clinic/profile" element={<ClinicProfileScreen />} />
                     </Route>
                     {/* Private Hospital Routes */}
                     <Route path="/pvt/login" element={<PrivateHospitalLoginScreen />} />

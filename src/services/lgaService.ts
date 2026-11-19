@@ -29,6 +29,7 @@ export const lgaAPI = {
     state_id: string;
     lga_id?: string;
     lga_custom_name?: string;
+    zone?: string;
     address?: string;
     phone?: string;
     email?: string;
