@@ -116,7 +116,10 @@ const RiskScoreTrend = () => {
       let page = 1;
       let hasNextPage = true;
       while (hasNextPage) {
-        const res = await apiClient.get(`/predictions/comprehensive/history/?page=${page}&page_size=100`);
+        // A stalled history request must not leave the whole screen in skeletons forever.
+        const res = await apiClient.get(`/predictions/comprehensive/history/?page=${page}&page_size=100`, {
+          timeout: 20000,
+        });
         const body = res.data;
         if (body.status !== 'success') throw body;
         const records = Array.isArray(body.data) ? body.data : [];
@@ -126,8 +129,16 @@ const RiskScoreTrend = () => {
           risk_tier: r.risk_tier ?? "unknown",
           computed_at: r.computed_at,
           data_completeness_pct: r.data_completeness_pct,
-        })).filter(record => Number.isFinite(record.risk_score) && !!record.computed_at));
+        })).filter(record =>
+          Number.isFinite(record.risk_score) &&
+          !!record.computed_at &&
+          Number.isFinite(new Date(record.computed_at).getTime())
+        ));
         hasNextPage = Boolean(body.meta?.next);
+        // Guard against a malformed pagination response repeatedly returning a next page.
+        if (page >= 100 && hasNextPage) {
+          throw new Error('Risk history contains too many pages to load at once.');
+        }
         page += 1;
       }
       setHistory(data);
@@ -138,7 +149,9 @@ const RiskScoreTrend = () => {
         navigate('/login');
         return;
       }
-      setError('Unable to load risk trend data.');
+      setError(err?.code === 'ECONNABORTED'
+        ? 'Loading risk history took too long. Check your connection and try again.'
+        : 'Unable to load risk trend data. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -240,6 +253,13 @@ const RiskScoreTrend = () => {
               Retry
             </Button>
           </div>
+        )}
+
+        {loading && (
+          <p className="flex items-center gap-2 text-sm text-gray-600" role="status" aria-live="polite">
+            <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+            Loading your risk history…
+          </p>
         )}
 
         <div className="grid grid-cols-3 gap-3">
