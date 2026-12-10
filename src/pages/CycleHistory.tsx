@@ -446,7 +446,7 @@ const CycleHistory = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="px-6 pt-8 pb-6" style={{ backgroundColor: PRIMARY_PURPLE }}>
+      <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6" style={{ backgroundColor: PRIMARY_PURPLE }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate("/dashboard")} className="text-white/80 hover:text-white">
@@ -460,7 +460,7 @@ const CycleHistory = () => {
         </div>
       </div>
 
-      <div className="px-6 py-6 max-w-lg mx-auto">
+      <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-lg mx-auto w-full">
         {loading && renderLoadingState()}
         
         {!loading && error && renderErrorState()}

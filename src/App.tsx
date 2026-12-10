@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, Outlet, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Outlet, Navigate, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -204,39 +204,19 @@ import { RppgCaptureReminder } from "./components/RppgCaptureReminder";
 // subcription
 import SubscriptionUpgradeScreen from './pages/SubscriptionUpgradeScreen';
 import { SubscriptionGate } from './components/SubscriptionGate';
+import AppRouteErrorBoundary from './components/AppRouteErrorBoundary';
 import SubscriptionVerifyScreen from './pages/SubscriptionVerifyScreen';
 import AdminSubscriptionsScreen from "./pages/admin/AdminSubscriptionsScreen";
 
 const queryClient = new QueryClient();
 
-const App = () => {
-  // Handle toast events from axios interceptor
-  React.useEffect(() => {
-    const handleShowToast = (event: any) => {
-      const { message, type } = event.detail;
-      // Use the toast system when available
-      console.log('Toast event:', { message, type });
-    };
-
-    window.addEventListener('show-toast', handleShowToast);
-    
-    return () => {
-      window.removeEventListener('show-toast', handleShowToast);
-    };
-  }, []);
+const AppRoutes = () => {
+  const location = useLocation();
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>
-          <OnboardingProvider>
-            <NotificationProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Sonner />
-                <ToastContainer />
-                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-                  <Routes>
+    <AppRouteErrorBoundary key={location.pathname}>
+      <Routes>
+
                     <Route path="/" element={<SplashScreen />} />
                     <Route path="/welcome" element={<WelcomeScreen />} />
                     <Route path="/signup" element={<SignUpScreen />} />
@@ -469,7 +449,39 @@ const App = () => {
                     <Route path="/rppg-passive" element={<SubscriptionGate require="active"><RppgPassiveSensing /></SubscriptionGate>} />
                     <Route path="/unauthorized" element={<UnauthorizedScreen />} />
                     <Route path="*" element={<NotFound />} />
-                  </Routes>
+      </Routes>
+    </AppRouteErrorBoundary>
+  );
+};
+
+const App = () => {
+  // Handle toast events from axios interceptor
+  React.useEffect(() => {
+    const handleShowToast = (event: any) => {
+      const { message, type } = event.detail;
+      // Use the toast system when available
+      console.log('Toast event:', { message, type });
+    };
+
+    window.addEventListener('show-toast', handleShowToast);
+
+    return () => {
+      window.removeEventListener('show-toast', handleShowToast);
+    };
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <OnboardingProvider>
+            <NotificationProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <ToastContainer />
+                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                  <AppRoutes />
                   <RppgCaptureReminder />
                 </BrowserRouter>
               </TooltipProvider>

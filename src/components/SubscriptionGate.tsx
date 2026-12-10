@@ -1,7 +1,7 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Lock, LoaderCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { subscriptionAPI } from '@/services/subscriptionService';
 import TrialModal from './TrialModal';
@@ -12,10 +12,46 @@ interface Props {
 }
 
 export const SubscriptionGate = ({ require, children }: Props) => {
-    const { subscription, refreshSubscription } = useAuth();
+    const { subscription, refreshSubscription, isLoading, user } = useAuth();
   const navigate = useNavigate();
+  const [retrying, setRetrying] = useState(false);
 
-    if (!subscription) return null;
+  if (isLoading) {
+    return (
+      <main className="min-h-[100dvh] bg-gray-50 flex items-center justify-center p-6" aria-live="polite">
+        <div className="flex items-center gap-3 text-sm text-gray-600">
+          <LoaderCircle className="h-5 w-5 animate-spin text-teal-700" />
+          Checking your access…
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) return <Navigate to="/login" replace />;
+
+  if (!subscription) {
+    return (
+      <main className="min-h-[100dvh] bg-gray-50 flex items-center justify-center p-6">
+        <section className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-7 text-center shadow-sm">
+          <RefreshCw className="mx-auto mb-4 h-8 w-8 text-teal-700" />
+          <h1 className="text-lg font-semibold text-gray-900">Access status unavailable</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            We couldn’t load your plan status. Check your connection and try again.
+          </p>
+          <Button
+            className="mt-5 min-h-11 w-full rounded-xl bg-teal-700 text-white hover:bg-teal-800"
+            disabled={retrying}
+            onClick={async () => {
+              setRetrying(true);
+              try { await refreshSubscription(); } finally { setRetrying(false); }
+            }}
+          >
+            {retrying ? 'Checking…' : 'Try again'}
+          </Button>
+        </section>
+      </main>
+    );
+  }
 
   // Direct patient who hasn't started their trial yet
   if (subscription.is_trial && subscription.trial_activated === false) {

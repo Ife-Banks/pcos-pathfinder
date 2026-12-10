@@ -179,7 +179,7 @@ export default function PatientMessagesScreen() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50">
+      <div className="flex h-[100dvh] items-center justify-center bg-gray-50 px-4">
         <div className="text-center">
           <MessageCircle className="w-10 h-10 text-teal-500 mx-auto mb-3 animate-pulse" />
           <p className="text-sm text-gray-500">Loading messages...</p>
@@ -189,9 +189,9 @@ export default function PatientMessagesScreen() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-[100dvh] min-h-0 w-full overflow-hidden bg-gray-50">
       {/* Left Sidebar - PHC Conversation List (Instagram DMs style) */}
-      <div className="w-80 bg-white border-r border-gray-200 flex flex-col">
+      <div className={`${selectedConv ? 'hidden sm:flex' : 'flex'} h-full w-full sm:w-80 shrink-0 bg-white border-r border-gray-200 flex-col`}>
         {/* Sidebar Header */}
         <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-4">
           <div className="flex items-center gap-2">
@@ -227,10 +227,10 @@ export default function PatientMessagesScreen() {
                 const phcColor = getPhcColor(conv.other_user.full_name);
 
                 return (
-                  <div
+                  <button
                     key={conv.id}
                     onClick={() => setSelectedConv(conv)}
-                    className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
                       isSelected
                         ? "bg-teal-50 border-l-2 border-teal-600"
                         : "hover:bg-gray-50 border-l-2 border-transparent"
@@ -287,7 +287,7 @@ export default function PatientMessagesScreen() {
                         )}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -296,11 +296,18 @@ export default function PatientMessagesScreen() {
       </div>
 
       {/* Right Side - Active Chat */}
-      <div className="flex-1 flex flex-col">
+      <div className={`${selectedConv ? 'flex' : 'hidden sm:flex'} h-full min-h-0 min-w-0 flex-1 flex-col`}>
         {selectedConv ? (
           <>
             {/* Chat Header */}
-            <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center gap-4">
+            <div className="bg-white border-b border-gray-200 px-3 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4">
+              <button
+                onClick={() => setSelectedConv(null)}
+                aria-label="Back to conversations"
+                className="sm:hidden -ml-1 p-2 rounded-full text-gray-500 hover:bg-gray-100"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
               <div
                 className="w-10 h-10 rounded-full flex items-center justify-center"
                 style={{ backgroundColor: getPhcColor(selectedConv.other_user.full_name) }}
@@ -310,7 +317,7 @@ export default function PatientMessagesScreen() {
                 </span>
               </div>
               <div className="flex-1">
-                <h2 className="text-sm font-semibold text-gray-900">
+                <h2 className="min-w-0 truncate text-sm font-semibold text-gray-900">
                   {selectedConv.other_user.full_name}
                 </h2>
                 <div className="flex items-center gap-2">
@@ -345,7 +352,7 @@ export default function PatientMessagesScreen() {
             )}
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-1 bg-gray-50">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6 py-3 sm:py-4 space-y-1 bg-gray-50">
               {selectedConv.status === "archived" && (
                 <div className="mx-auto max-w-md bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 mb-4 text-center">
                   <Archive className="w-4 h-4 text-orange-500 mx-auto mb-1" />
@@ -387,7 +394,7 @@ export default function PatientMessagesScreen() {
                         transition={{ duration: 0.15 }}
                         className={`flex ${isOwn(msg) ? "justify-end" : "justify-start"}`}
                       >
-                        <div className={`max-w-[65%] flex flex-col ${isOwn(msg) ? "items-end" : "items-start"}`}>
+                        <div className={`max-w-[88%] sm:max-w-[65%] min-w-0 flex flex-col ${isOwn(msg) ? "items-end" : "items-start"}`}>
                           {!isOwn(msg) && (
                             <span className="text-xs text-gray-400 mb-1 px-1">
                               {msg.sender_name}
@@ -398,7 +405,7 @@ export default function PatientMessagesScreen() {
                               isOwn(msg)
                                 ? "bg-teal-600 text-white rounded-br-sm"
                                 : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm shadow-sm"
-                            } ${msg.pending ? "opacity-60" : ""}`}
+                              } ${msg.pending ? "opacity-60" : ""} break-words [overflow-wrap:anywhere]`}
                           >
                             {msg.body}
                           </div>
@@ -428,10 +435,11 @@ export default function PatientMessagesScreen() {
             </div>
 
             {/* Message Input */}
-            <div className="bg-white border-t border-gray-200 px-6 py-4">
-              <div className="flex items-center gap-3">
+            <div className="shrink-0 bg-white border-t border-gray-200 px-3 sm:px-6 py-3 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <input
-                  className="flex-1 rounded-full border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-100 bg-gray-50"
+                  aria-label="Message"
+                  className="min-w-0 flex-1 rounded-full border border-gray-200 px-4 py-3 text-base sm:text-sm outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-100 bg-gray-50"
                   placeholder="Type a message..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -445,8 +453,9 @@ export default function PatientMessagesScreen() {
                 />
                 <button
                   onClick={sendMessage}
+                  aria-label="Send message"
                   disabled={!input.trim() || sending}
-                  className="w-10 h-10 rounded-full bg-teal-600 flex items-center justify-center disabled:opacity-40 hover:bg-teal-700 transition-colors"
+                  className="h-11 w-11 shrink-0 rounded-full bg-teal-600 flex items-center justify-center disabled:opacity-40 hover:bg-teal-700 transition-colors"
                 >
                   {sending ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

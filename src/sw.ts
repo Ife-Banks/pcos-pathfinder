@@ -2,12 +2,17 @@
 
 import { precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst } from 'workbox-strategies';
+import { CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 // Precache assets injected by VitePWA build
 precacheAndRoute(self.__WB_MANIFEST || []);
+
+// Remove the previous user-specific API cache when this worker takes control.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('api-cache'));
+});
 
 // ── Runtime caching (mirrors vite.config.ts workbox config) ──────────────────
 
@@ -29,19 +34,6 @@ registerRoute(
     cacheName: 'gstatic-fonts-cache',
     plugins: [
       new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ],
-  })
-);
-
-// API routes — NetworkFirst with shorter cache
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/'),
-  new NetworkFirst({
-    cacheName: 'api-cache',
-    networkTimeoutSeconds: 10,
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 }), // 1 hour
       new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   })

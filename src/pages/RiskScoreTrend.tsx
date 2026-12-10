@@ -13,15 +13,6 @@ import {
 
 const TEAL_PRIMARY = '#00897B';
 
-const triggerMoodPredictions = async () => {
-  await Promise.allSettled([
-    apiClient.post('/mood/predict/mental-health'),
-    apiClient.post('/mood/predict/metabolic'),
-    apiClient.post('/mood/predict/cardio-neuro'),
-    apiClient.post('/mood/predict/reproductive'),
-  ]);
-};
-
 interface PredictionRecord {
   id: string;
   risk_score: number;
@@ -121,21 +112,24 @@ const RiskScoreTrend = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get('/predictions/comprehensive/history/');
-      const body = res.data;
-      if (body.status !== 'success') {
-        throw body;
+      const data: PredictionRecord[] = [];
+      let page = 1;
+      let hasNextPage = true;
+      while (hasNextPage) {
+        const res = await apiClient.get(`/predictions/comprehensive/history/?page=${page}&page_size=100`);
+        const body = res.data;
+        if (body.status !== 'success') throw body;
+        const records = Array.isArray(body.data) ? body.data : [];
+        data.push(...records.map((r: any) => ({
+          id: r.id,
+          risk_score: Number(r.final_risk_score),
+          risk_tier: r.risk_tier ?? "unknown",
+          computed_at: r.computed_at,
+          data_completeness_pct: r.data_completeness_pct,
+        })).filter(record => Number.isFinite(record.risk_score) && !!record.computed_at));
+        hasNextPage = Boolean(body.meta?.next);
+        page += 1;
       }
-      const payload = body.data ?? body;
-      const data: PredictionRecord[] = Array.isArray(payload)
-        ? payload.map((r: any) => ({
-            id: r.id,
-            risk_score: r.final_risk_score ?? 0,
-            risk_tier: r.risk_tier ?? "unknown",
-            computed_at: r.computed_at,
-            data_completeness_pct: r.data_completeness_pct,
-          }))
-        : [];
       setHistory(data);
     } catch (err: any) {
       if (err?.response?.status === 401 || err?.status === 401) {
@@ -151,7 +145,7 @@ const RiskScoreTrend = () => {
   }, [navigate]);
 
   useEffect(() => {
-    triggerMoodPredictions().then(() => fetchHistory());
+    fetchHistory();
   }, [fetchHistory]);
 
   // Sort predictions by date for processing
@@ -290,7 +284,7 @@ const RiskScoreTrend = () => {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                 <Card className="border border-gray-200">
                   <CardContent className="p-3 text-center">
-                    <p className="text-xs text-gray-500 mb-1">8-wk Δ</p>
+                    <p className="text-xs text-gray-500 mb-1">Since first</p>
                     <div
                       className="flex items-center justify-center gap-0.5"
                       style={{ color: overallDelta.color }}

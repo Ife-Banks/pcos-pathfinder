@@ -676,14 +676,14 @@ const DashboardScreen = () => {
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4"
+        className="sticky top-0 z-10 bg-white/90 backdrop-blur-lg border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4"
       >
-        <div className="flex items-center justify-between max-w-4xl mx-auto">
-          <div className="flex items-center gap-3">
-            <img src={logo} alt="AI-MSHM" className="h-10 w-10" />
-            <div>
+        <div className="flex items-center justify-between gap-2 max-w-4xl mx-auto min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <img src={logo} alt="AI-MSHM" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" />
+            <div className="min-w-0">
               <p className="text-sm text-gray-600 font-medium">{greeting}</p>
-              <p className="font-display font-bold text-gray-900 text-lg">
+              <p className="font-display font-bold text-gray-900 text-base sm:text-lg truncate max-w-[52vw] sm:max-w-none">
                 {loading ? (
                   <span className="h-5 w-28 bg-gray-200 rounded animate-pulse inline-block" />
                 ) : (
@@ -695,7 +695,7 @@ const DashboardScreen = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setIsNotificationPanelOpen(true)}
               className="relative h-9 w-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors"
@@ -758,7 +758,7 @@ const DashboardScreen = () => {
         </div>
       </motion.header>
       <TrialBanner />
-      <div className="flex-1 px-6 py-6 max-w-4xl mx-auto w-full space-y-6">
+      <div className="flex-1 px-4 sm:px-6 py-4 sm:py-6 pb-6 max-w-4xl mx-auto w-full space-y-5 sm:space-y-6">
         {(profileQuery.isFetching || predictionsQuery.isFetching) && (
           <div className="flex items-center justify-center py-2">
             <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
@@ -1422,20 +1422,20 @@ const DashboardScreen = () => {
         </motion.div>
       </div>
 
-      <nav className="sticky bottom-0 bg-white/90 backdrop-blur-lg border-t border-gray-200 px-6 py-3">
+      <nav className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-lg border-t border-gray-200 px-1 sm:px-6 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-around max-w-4xl mx-auto">
           {navItems.map((item) => (
             <button
               key={item.label}
               onClick={() => navigate(item.route)}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-150 ${
+              className={`flex flex-col items-center gap-1 px-1.5 sm:px-3 py-1.5 rounded-xl transition-all duration-150 min-w-0 flex-1 sm:flex-none ${
                 item.active
                   ? "text-teal-800 bg-teal-100/70"
                   : "text-gray-600 hover:text-teal-800 hover:bg-teal-100"
               }`}
             >
-              <item.icon className="h-6 w-6" />
-              <span className="text-xs font-display font-extrabold">{item.label}</span>
+              <item.icon className="h-5 w-5 sm:h-6 sm:w-6" />
+              <span className="text-[10px] sm:text-xs font-display font-extrabold leading-tight">{item.label}</span>
               {item.active && <div className="h-0.5 w-4 rounded-full" style={{ backgroundColor: TEAL_PRIMARY }} />}
             </button>
           ))}

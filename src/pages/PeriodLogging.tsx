@@ -341,7 +341,7 @@ const PeriodLogging = () => {
                   Day {index + 1} - {format(day, 'EEE, MMM d')}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[1, 2, 3, 4].map((score) => (
                   <button
                     key={score}
@@ -705,7 +705,7 @@ const PeriodLogging = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {step < 4 && (
-        <div className="px-6 pt-8 pb-6" style={{ backgroundColor: PRIMARY_PURPLE }}>
+        <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6" style={{ backgroundColor: PRIMARY_PURPLE }}>
           <div className="flex items-center gap-3 mb-4">
             <button
               onClick={() => step === 1 ? navigate('/dashboard') : setStep(s => (s - 1) as Step)}
@@ -721,7 +721,7 @@ const PeriodLogging = () => {
         </div>
       )}
 
-      <div className="px-6 py-6 max-w-lg mx-auto">
+      <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-lg mx-auto w-full">
         {step < 4 && renderStepIndicator()}
         
         <AnimatePresence mode="wait">
