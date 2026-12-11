@@ -437,6 +437,13 @@ const DashboardScreen = () => {
   const todaySummary = todaySummaryQuery.data || null;
   const morningCheckin = morningCheckinQuery.data || null;
 
+  // HRV: prefer the quality-weighted average of today's rPPG sessions,
+  // then latest session, then check-in HRV.
+  const todayHrv = todaySummary?.hrv?.rmssd
+    ?? todaySummary?.rppg?.rmssd
+    ?? todaySummary?.checkin?.hrv_rmssd
+    ?? null;
+
   // Set loading states
   const loading = profileQuery.isLoading || predictionsQuery.isLoading || checkinTodayQuery.isLoading;
   const predictionLoading = predictionsQuery.isLoading;
@@ -1320,9 +1327,9 @@ const DashboardScreen = () => {
           <div className="grid grid-cols-3 gap-3">
             <MetricCard
               icon={Heart}
-              value={todaySummary?.rppg?.rmssd ? todaySummary.rppg.rmssd.toFixed(0) : (todaySummary?.checkin?.hrv_rmssd ? todaySummary.checkin.hrv_rmssd.toFixed(0) : null)}
+              value={todayHrv !== null ? todayHrv.toFixed(0) : null}
               label="HRV"
-              severity={todaySummary?.rppg?.rmssd ? getHrvLabel(todaySummary.rppg.rmssd) : (todaySummary?.checkin?.hrv_rmssd ? getHrvLabel(todaySummary.checkin.hrv_rmssd) : null)}
+              severity={todayHrv !== null ? getHrvLabel(todayHrv) : null}
               iconColor="text-teal-500"
             />
             <MetricCard

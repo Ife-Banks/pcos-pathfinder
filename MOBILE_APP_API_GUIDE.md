@@ -146,7 +146,8 @@ your first score").
 
 ### 2.3 Today's Summary — `GET /dashboard/today-summary/`
 
-One call returning latest rPPG session + mood log + check-in vitals.
+One call returning today's rPPG sessions (legacy + v8) + mood log + check-in
+vitals. All rPPG/check-in data is filtered to **today only**.
 
 **Response `data`:**
 ```json
@@ -154,7 +155,8 @@ One call returning latest rPPG session + mood log + check-in vitals.
   "rppg": {
     "rmssd": 42.5, "mean_temp": 33.1, "mean_eda": 2.4, "asi": 0.31,
     "session_type": "morning", "session_quality": "good",
-    "captured_at": "2026-11-08T07:30:00Z"
+    "captured_at": "2026-11-08T07:30:00Z",
+    "source": "v8"
   },
   "mood": {
     "logDate": "2026-11-08",
@@ -168,13 +170,28 @@ One call returning latest rPPG session + mood log + check-in vitals.
     "acne_severity_likert": 2, "hirsutism_mfg_score": 6,
     "summary_date": "2026-11-08"
   },
+  "hrv": {
+    "rmssd": 41.8,
+    "session_count": 3,
+    "v8_sessions": 2,
+    "legacy_sessions": 1
+  },
   "mood_chronic_stress": 0.22
 }
 ```
 
-Any of `rppg` / `mood` / `checkin` may be `null` (no data yet). Note
-`checkin.hrv_rmssd` falls back to the latest rPPG session's `rmssd` when no
-check-in HRV exists.
+Any of `rppg` / `mood` / `checkin` / `hrv` may be `null` (no data yet).
+
+- `rppg` = the **latest session captured today** across both pipelines
+  (`source: "v8"` or `"legacy"`), normalized to snake_case fields.
+- `hrv.rmssd` = **quality-weighted average RMSSD** across all of today's
+  rPPG sessions from both `/rppg-v8/session` and `/rppg/session` pipelines.
+  Sessions with `rmssd <= 0` or `session_quality === "motion_artifact"` are
+  excluded; V8 sessions weight by `signal_quality/100` (falling back to
+  session-quality mapping), legacy sessions by session quality
+  (good 0.8 / poor 0.4 / unknown 0.6).
+- `checkin.hrv_rmssd` = check-in HRV for today; falls back to the latest
+  rPPG session's `rmssd` when the check-in has no HRV value.
 
 ### 2.4 Hair-pattern latest — `GET /checkin/mfg/`
 
@@ -785,7 +802,7 @@ All values come from §2.2 (comprehensive prediction) + §2.3
 
 | # | Card | Source field | Display |
 |---|---|---|---|
-| 1 | HRV | `todaySummary.checkin.hrv_rmssd` | `toFixed(0)` ms; severity band via HRV label (web: getHrvLabel) |
+| 1 | HRV | `todaySummary.hrv.rmssd` → fallback `rppg.rmssd` → `checkin.hrv_rmssd` | `toFixed(0)` ms; severity band via HRV label (web: getHrvLabel). `hrv.rmssd` is the quality-weighted avg of today's V8 + legacy rPPG sessions |
 | 2 | Mood | `todaySummary.mood.mood_valence` | `toFixed(0)`; fallback inside mood_valence = mood_check_valence → phq4_total → affect_valence |
 | 3 | Fatigue | `todaySummary.checkin.fatigue_vas` | `toFixed(1)`; shows `✓` if morning complete but no value |
 | 4 | Type 2 Diabetes | `unified_disease_scores.T2D.unified_score` | `×100`% + `severity` |
