@@ -1,28 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { lgaAPI } from '@/services/lgaService';
 import { directPatientService } from '@/services/directPatientService';
 import { CheckCircle, CheckCircle2, MapPin, ArrowRight, ArrowLeft } from 'lucide-react';
-
-interface PHCCentre {
-  id: string;
-  name: string;
-  code?: string;
-  address?: string;
-  state: string;
-  lga: string;
-  facility_type?: string;
-  phone?: string;
-}
 
 interface StateOption {
   state_id: string;
@@ -30,42 +17,20 @@ interface StateOption {
   lgas: { id: string; name: string; is_lcda: boolean }[];
 }
 
-interface Hospital {
-  id: string;
-  name: string;
-  state?: string;
-  lga?: string;
-  level?: string;
-  ownership?: string;
-  has_emergency?: boolean;
-  is_24h?: boolean;
-  address?: string;
-}
-
 interface HospitalListItem {
-  id: string;
+  id: number | string;
+  code?: string | null;
   name: string;
-  state?: string;
-  lga?: string;
-  state_name?: string;
-  lga_name?: string;
+  state?: number | string | null;
+  lga?: number | string | null;
+  state_name?: string | null;
+  lga_name?: string | null;
   level?: string;
   ownership?: string;
-  has_emergency?: boolean;
-  is_24h?: boolean;
+  facility_category?: string;
 }
 
-interface EmergencyHospitalsResponse {
-  hospital_ids: string[];
-  picks: EmergencyPick[];
-}
-
-interface EmergencyPick {
-  id: string;
-  hospital_id: string;
-  priority: number;
-  hospital: Hospital;
-}
+const PAGE_SIZE = 20;
 
 const Step7EmergencyHospitals = () => {
   const navigate = useNavigate();
@@ -74,7 +39,6 @@ const Step7EmergencyHospitals = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   // State/LGA data
   const [states, setStates] = useState<StateOption[]>([]);
@@ -83,18 +47,22 @@ const Step7EmergencyHospitals = () => {
 
   // Hospital list and selection
   const [allHospitals, setAllHospitals] = useState<HospitalListItem[]>([]);
-  const [filteredHospitals, setFilteredHospitals] = useState<HospitalListItem[]>([]);
+  const filteredHospitals = allHospitals;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loadingHospitals, setLoadingHospitals] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [levelFilter, setLevelFilter] = useState('');
   const [ownershipFilter, setOwnershipFilter] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
+  const [levels, setLevels] = useState<string[]>(['primary', 'secondary', 'tertiary']);
+  const [ownerships, setOwnerships] = useState<string[]>(['public', 'private', 'mission', 'unknown']);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
 
   // Selected hospitals (capped at 3)
-  const [selectedHospitalIds, setSelectedHospitalIds] = useState<string[]>([]);
+  const [selectedHospitalIds, setSelectedHospitalIds] = useState<(number | string)[]>([]);
   const [selectedHospitals, setSelectedHospitals] = useState<HospitalListItem[]>([]);
 
   // Alphabetically sorted states and LGAs
@@ -111,7 +79,7 @@ const Step7EmergencyHospitals = () => {
     return [...lgas].sort((a, b) => a.name.localeCompare(b.name));
   }, [states, formData.state]);
 
-  // Load states first
+  // Load states and directory facets
   useEffect(() => {
     const fetchStates = async () => {
       try {
@@ -123,35 +91,54 @@ const Step7EmergencyHospitals = () => {
         setLoadingStates(false);
       }
     };
+
+    const fetchFacets = async () => {
+      try {
+        const facets = await directPatientService.getHospitalFacets();
+        setCategories(facets.categories || []);
+        if (facets.levels?.length) setLevels(facets.levels);
+        if (facets.ownerships?.length) setOwnerships(facets.ownerships);
+      } catch (err) {
+        console.error('Failed to load hospital facets:', err);
+      }
+    };
+
     fetchStates();
+    fetchFacets();
   }, []);
 
-  // Load hospitals when state/LGA changes or search query changes
+  // Load hospitals when filters or page changes
   useEffect(() => {
     let cancelled = false;
 
     const loadHospitals = async () => {
       setLoadingHospitals(true);
       try {
-        const params: any = {};
+        const params: {
+          page: number;
+          page_size: number;
+          state_name?: string;
+          lga_name?: string;
+          ownership?: string;
+          facility_category?: string;
+          level?: string;
+          search?: string;
+        } = { page, page_size: PAGE_SIZE };
         if (formData.state) params.state_name = formData.state;
         if (formData.lga) params.lga_name = formData.lga;
         if (ownershipFilter) params.ownership = ownershipFilter;
+        if (categoryFilter) params.facility_category = categoryFilter;
+        if (levelFilter) params.level = levelFilter;
         if (searchQuery.trim()) params.search = searchQuery;
-        {
-          const res = await directPatientService.listHospitals(params);
-          if (!cancelled) {
-            const payload: any = (res as any)?.data ?? res;
-            console.log('listHospitals params:', params, 'payload:', payload);
-            const list: HospitalListItem[] = Array.isArray(payload?.results)
-              ? payload.results
-              : Array.isArray(payload)
-              ? payload
-              : [];
-            setAllHospitals(list);
-            setTotal(payload?.count ?? list.length);
-            applyFilters(list);
-          }
+
+        const res = await directPatientService.listHospitals(params);
+        if (!cancelled) {
+          setAllHospitals(prev => {
+            if (page === 1) return res.results;
+            const seen = new Set(prev.map(h => String(h.id)));
+            return [...prev, ...res.results.filter(h => !seen.has(String(h.id)))];
+          });
+          setTotal(res.count);
         }
       } catch (err) {
         console.error('Failed to load hospitals:', err);
@@ -171,26 +158,7 @@ const Step7EmergencyHospitals = () => {
     return () => {
       cancelled = true;
     };
-  }, [formData.state, formData.lga, searchQuery, ownershipFilter]);
-
-  const applyFilters = (source: HospitalListItem[]) => {
-    let results = [...source];
-
-    // Filter by has_emergency
-    if (formData.state) {
-      // Additional filtering logic can be added here
-    }
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.trim().toLowerCase();
-      results = results.filter(
-        (h) => h.name.toLowerCase().includes(query) || (h.lga_name && h.lga_name.toLowerCase().includes(query))
-      );
-    }
-
-    setFilteredHospitals(results);
-    setPage(1);
-  };
+  }, [formData.state, formData.lga, searchQuery, ownershipFilter, categoryFilter, levelFilter, page, addToast]);
 
   // Load user's existing emergency hospital picks
   useEffect(() => {
@@ -214,27 +182,34 @@ const Step7EmergencyHospitals = () => {
   }, [accessToken]);
 
   // Debounced search
-  const debounce = (fn: Function, wait: number) => {
+  const debounce = (fn: (query: string) => void, wait: number) => {
     let timeout: NodeJS.Timeout;
-    return (...args: any[]) => {
+    return (query: string) => {
       clearTimeout(timeout);
-      timeout = setTimeout(() => fn(...args), wait);
+      timeout = setTimeout(() => fn(query), wait);
     };
   };
 
-  const debouncedSearch = useMemo(() => debounce((query: string) => setSearchQuery(query), 400), []);
+  const debouncedSearch = useMemo(() => debounce((query: string) => {
+    setSearchQuery(query);
+    setPage(1);
+  }, 400), []);
 
   const handleInputChange = (field: 'state' | 'lga' | 'search', value: string) => {
     if (field === 'state') {
       setFormData({ state: value, lga: '' });
       setSearchQuery('');
       setSearchInput('');
-      setFilteredHospitals([]);
+      setAllHospitals([]);
+      setTotal(0);
+      setPage(1);
     } else if (field === 'lga') {
       setFormData(prev => ({ ...prev, lga: value }));
       setSearchQuery('');
       setSearchInput('');
-      setFilteredHospitals([]);
+      setAllHospitals([]);
+      setTotal(0);
+      setPage(1);
     } else {
       debouncedSearch(value);
     }
@@ -248,10 +223,9 @@ const Step7EmergencyHospitals = () => {
   };
 
   const canAddMore = selectedHospitalIds.length < 3;
-  const canRemove = selectedHospitalIds.length > 0;
 
   const handleSelectHospital = (hospital: HospitalListItem) => {
-    if (selectedHospitalIds.includes(hospital.id)) {
+    if (selectedHospitalIds.some(id => String(id) === String(hospital.id))) {
       return; // Already selected
     }
     if (!canAddMore) {
@@ -263,19 +237,20 @@ const Step7EmergencyHospitals = () => {
     }
     const newIds = [...selectedHospitalIds, hospital.id];
     setSelectedHospitalIds(newIds);
-    // Add to selected list (maintain priority order)
-    const updatedSelected = [...selectedHospitals, hospital].sort((a, b) => {
-      const idxA = selectedHospitalIds.indexOf(a.id);
-      const idxB = selectedHospitalIds.indexOf(b.id);
-      return (idxA >= 0 ? idxA : 99) - (idxB >= 0 ? idxB : 99);
-    });
-    setSelectedHospitals(updatedSelected);
+
+    const byId = new Map<string, HospitalListItem>();
+    [...selectedHospitals, hospital].forEach(h => byId.set(String(h.id), h));
+    setSelectedHospitals(
+      newIds
+        .map(id => byId.get(String(id)))
+        .filter((h): h is HospitalListItem => Boolean(h))
+    );
   };
 
-  const handleRemoveHospital = (hospitalId: string) => {
-    const newIds = selectedHospitalIds.filter(id => id !== hospitalId);
+  const handleRemoveHospital = (hospitalId: number | string) => {
+    const newIds = selectedHospitalIds.filter(id => String(id) !== String(hospitalId));
     setSelectedHospitalIds(newIds);
-    const newSelected = selectedHospitals.filter(h => h.id !== hospitalId);
+    const newSelected = selectedHospitals.filter(h => String(h.id) !== String(hospitalId));
     setSelectedHospitals(newSelected);
   };
 
@@ -305,36 +280,14 @@ const Step7EmergencyHospitals = () => {
       });
 
       navigate('/dashboard');
-    } catch (err: any) {
-      const message = err?.response?.data?.message || err?.message || 'Failed to complete onboarding.';
+    } catch (err) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      const message = e?.response?.data?.message || e?.message || 'Failed to complete onboarding.';
       setError(message);
       addToast({
         message,
         type: 'error',
       });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSkip = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // Finish onboarding without choosing emergency hospitals
-      await directPatientService.completeOnboarding();
-      await refreshUser();
-
-      addToast({
-        message: 'You can add emergency hospitals later from your settings.',
-        type: 'success',
-      });
-
-      navigate('/dashboard');
-    } catch (err: any) {
-      const message = err?.response?.data?.message || err?.message || 'Failed to skip this step.';
-      setError(message);
-      addToast({ message, type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -367,7 +320,7 @@ const Step7EmergencyHospitals = () => {
               </div>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Emergency Hospitals</h1>
               <p className="text-gray-600 text-sm">
-                Select up to 3 hospitals for emergency care routing
+                Select 1–3 facilities for emergency care routing
               </p>
             </div>
 
@@ -378,12 +331,6 @@ const Step7EmergencyHospitals = () => {
                 <AlertDescription className="flex flex-col gap-3">
                   {error}
                 </AlertDescription>
-              </Alert>
-            )}
-
-            {success && (
-              <Alert className="mb-4 bg-green-50 border-green-200">
-                <AlertDescription className="text-green-800">{success}</AlertDescription>
               </Alert>
             )}
 
@@ -454,7 +401,7 @@ const Step7EmergencyHospitals = () => {
                       <p className="p-3 text-sm text-gray-500">No hospitals found</p>
                     ) : (
                       filteredHospitals.map((h) => {
-                        const isSelected = selectedHospitalIds.includes(h.id);
+                        const isSelected = selectedHospitalIds.some(id => String(id) === String(h.id));
                         return (
                           <button
                             type="button"
@@ -482,20 +429,55 @@ const Step7EmergencyHospitals = () => {
                 )}
               </div>
 
-              {/* Public / Private filter */}
-              <div>
-                <Label className="text-sm font-medium text-gray-700 mb-1.5 block">Facility type</Label>
-                <select
-                  value={ownershipFilter}
-                  onChange={(e) => setOwnershipFilter(e.target.value)}
-                  disabled={!formData.state}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
-                >
-                  <option value="">All (public and private)</option>
-                  <option value="public">Public</option>
-                  <option value="private">Private</option>
-                  <option value="unknown">Not specified</option>
-                </select>
+              {/* Directory filters */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-1.5 block">Category</Label>
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => {
+                      setCategoryFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    disabled={!formData.state}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
+                  >
+                    <option value="">All categories</option>
+                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-1.5 block">Level</Label>
+                  <select
+                    value={levelFilter}
+                    onChange={(e) => {
+                      setLevelFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    disabled={!formData.state}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
+                  >
+                    <option value="">All levels</option>
+                    {levels.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 mb-1.5 block">Ownership</Label>
+                  <select
+                    value={ownershipFilter}
+                    onChange={(e) => {
+                      setOwnershipFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    disabled={!formData.state}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
+                  >
+                    <option value="">All ownership types</option>
+                    {ownerships.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
               </div>
 
               {/* Paginated hospital list */}
@@ -506,9 +488,7 @@ const Step7EmergencyHospitals = () => {
               {filteredHospitals.length === 0 && !searchQuery.trim() && formData.state && !loadingHospitals ? (
                 <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl">
                   <p className="text-sm text-amber-800 text-center">
-                    No facilities found for this area yet. We are still adding data for some
-                    states. Try another LGA, or use "Skip for now" and add your emergency
-                    hospitals later.
+                    No facilities found for this area yet. Try another LGA or search term.
                   </p>
                 </div>
               ) : null}
@@ -519,16 +499,16 @@ const Step7EmergencyHospitals = () => {
                     <div
                       key={hospital.id}
                       className={`p-4 border rounded-xl transition-all ${
-                        selectedHospitalIds.includes(hospital.id)
+                        selectedHospitalIds.some(id => String(id) === String(hospital.id))
                           ? 'border-[#2E8B57] bg-[#2E8B57]/5'
                           : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                       }`}
                     >
                       <div className="flex items-start gap-3">
                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                          selectedHospitalIds.includes(hospital.id) ? 'border-white bg-white' : 'border-gray-300'
+                          selectedHospitalIds.some(id => String(id) === String(hospital.id)) ? 'border-white bg-white' : 'border-gray-300'
         }`}>
-                          {selectedHospitalIds.includes(hospital.id) && (
+                          {selectedHospitalIds.some(id => String(id) === String(hospital.id)) && (
                             <CheckCircle className="w-3 h-3 text-white" />
                           )}
                         </div>
@@ -551,10 +531,10 @@ const Step7EmergencyHospitals = () => {
                         </div>
                         <button
                           onClick={() => handleSelectHospital(hospital)}
-                          disabled={selectedHospitalIds.includes(hospital.id)}
+                          disabled={selectedHospitalIds.some(id => String(id) === String(hospital.id))}
                           className="ml-3 text-blue-600 hover:text-blue-800 text-sm select-hospital-btn"
                         >
-                          {selectedHospitalIds.includes(hospital.id) ? 'Selected' : 'Select'}
+                          {selectedHospitalIds.some(id => String(id) === String(hospital.id)) ? 'Selected' : 'Select'}
                         </button>
                       </div>
                     </div>
@@ -624,7 +604,7 @@ const Step7EmergencyHospitals = () => {
               </div>
             </div>
 
-            {/* Back and Skip buttons */}
+            {/* Back button */}
             <div className="mt-6 flex items-center justify-between">
               <Button
                 variant="ghost"
@@ -634,16 +614,6 @@ const Step7EmergencyHospitals = () => {
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
                 Back
-              </Button>
-
-              <Button
-                variant="ghost"
-                onClick={handleSkip}
-                disabled={loading}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                Skip for now
-                <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </CardContent>
