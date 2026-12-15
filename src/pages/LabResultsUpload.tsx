@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Upload, FileText, Check, AlertCircle, Info } from "lucide-react";
+import { ArrowLeft, Upload, FileText, Check, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,19 +13,19 @@ interface Biomarker {
   label: string;
   unit: string;
   placeholder: string;
-  category: "hormonal" | "metabolic";
+  reference: string;
 }
 
 const BIOMARKERS: Biomarker[] = [
-  { key: "lh", label: "LH", unit: "IU/L", placeholder: "Enter value", category: "hormonal" },
-  { key: "fsh", label: "FSH", unit: "IU/L", placeholder: "Enter value", category: "hormonal" },
-  { key: "amh", label: "AMH", unit: "ng/mL", placeholder: "e.g. 4.5", category: "hormonal" },
-  { key: "testosterone", label: "Free Testosterone", unit: "pg/mL", placeholder: "Enter value", category: "hormonal" },
-  { key: "dheas", label: "DHEAS", unit: "µg/dL", placeholder: "e.g. 280", category: "hormonal" },
-  { key: "tsh", label: "TSH", unit: "mIU/L", placeholder: "e.g. 2.1", category: "hormonal" },
-  { key: "fasting_insulin", label: "Fasting Insulin", unit: "µIU/mL", placeholder: "e.g. 12", category: "metabolic" },
-  { key: "glucose", label: "Fasting Glucose", unit: "mg/dL", placeholder: "Enter value", category: "metabolic" },
-  { key: "hba1c", label: "HbA1c", unit: "%", placeholder: "e.g. 5.4", category: "metabolic" },
+  { key: "lh", label: "LH", unit: "IU/L", placeholder: "Enter value", reference: "2–15" },
+  { key: "fsh", label: "FSH", unit: "IU/L", placeholder: "Enter value", reference: "3–10" },
+  { key: "amh", label: "AMH", unit: "ng/mL", placeholder: "Enter value", reference: "1–3.5" },
+  { key: "testosterone", label: "Free Testosterone", unit: "pg/mL", placeholder: "Enter value", reference: "0.1–6.4" },
+  { key: "dheas", label: "DHEAS", unit: "µg/dL", placeholder: "Enter value", reference: "35–430" },
+  { key: "glucose", label: "Fasting Glucose", unit: "mg/dL", placeholder: "Enter value", reference: "70–99" },
+  { key: "fasting_insulin", label: "Fasting Insulin", unit: "µIU/mL", placeholder: "Enter value", reference: "2–25" },
+  { key: "hba1c", label: "HbA1c", unit: "%", placeholder: "Enter value", reference: "<5.7" },
+  { key: "tsh", label: "TSH", unit: "mIU/L", placeholder: "Enter value", reference: "0.4–4.0" },
 ];
 
 const LabResultsUpload = () => {
@@ -62,11 +62,8 @@ const LabResultsUpload = () => {
     });
   };
 
-  const hormonalMarkers = BIOMARKERS.filter((b) => b.category === "hormonal");
-  const metabolicMarkers = BIOMARKERS.filter((b) => b.category === "metabolic");
-
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#eef5f5]">
       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-4 py-3 flex items-center gap-3">
         <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-secondary">
           <ArrowLeft className="w-5 h-5 text-foreground" />
@@ -75,7 +72,6 @@ const LabResultsUpload = () => {
           <h1 className="font-display text-lg font-bold text-foreground">Add Lab Results</h1>
           <p className="text-xs text-muted-foreground">{filledCount}/9 biomarkers entered</p>
         </div>
-        <FlaskConical className="w-5 h-5 text-primary" />
       </header>
 
       <div className="p-4 space-y-4 pb-28">
@@ -91,7 +87,7 @@ const LabResultsUpload = () => {
                   : "text-foreground"
               }`}
             >
-              {tab === "manual" ? "Manual Entry" : "Upload document"}
+              {tab === "manual" ? "Manual Entry" : "Upload PDF"}
             </button>
           ))}
         </div>
@@ -105,59 +101,28 @@ const LabResultsUpload = () => {
               exit={{ opacity: 0, x: 20 }}
               className="space-y-5 pt-5"
             >
-              {/* Hormonal */}
-              <div>
-                <h2 className="font-display font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wider">
-                  Hormonal Panel
-                </h2>
-                <div className="space-y-5">
-                  {hormonalMarkers.map((bm) => (
-                    <div key={bm.key} className="space-y-2">
-                      <label htmlFor={`lab-${bm.key}`} className="font-display font-semibold text-sm text-foreground">{bm.label} ({bm.unit})</label>
-                      <div className="relative">
-                        <Input
-                          id={`lab-${bm.key}`}
-                          inputMode="decimal"
-                          placeholder={bm.placeholder}
-                          value={values[bm.key] || ""}
-                          onChange={(e) => handleChange(bm.key, e.target.value)}
-                          className="h-12 rounded-xl border-2 border-border bg-card px-4 text-base"
-                        />
-                        {values[bm.key]?.trim() && (
-                          <Check className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                        )}
-                      </div>
+              <div className="space-y-5">
+                {BIOMARKERS.map((bm) => (
+                  <div key={bm.key} className="space-y-2">
+                    <label htmlFor={`lab-${bm.key}`} className="font-display font-semibold text-sm text-foreground">{bm.label} ({bm.unit})</label>
+                    <div className="relative">
+                      <Input
+                        id={`lab-${bm.key}`}
+                        inputMode="decimal"
+                        placeholder={bm.placeholder}
+                        value={values[bm.key] || ""}
+                        onChange={(e) => handleChange(bm.key, e.target.value)}
+                        className="h-12 rounded-xl border-2 border-[#d8e5e7] bg-card px-4 pr-20 text-base placeholder:text-[#b5caca]"
+                      />
+                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{bm.reference}</span>
+                      {values[bm.key]?.trim() && <Check className="absolute right-[4.5rem] top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
-
-              {/* Metabolic */}
-              <div>
-                <h2 className="font-display font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wider">
-                  Metabolic Panel
-                </h2>
-                <div className="space-y-5">
-                  {metabolicMarkers.map((bm) => (
-                    <div key={bm.key} className="space-y-2">
-                      <label htmlFor={`lab-${bm.key}`} className="font-display font-semibold text-sm text-foreground">{bm.label} ({bm.unit})</label>
-                      <div className="relative">
-                        <Input
-                          id={`lab-${bm.key}`}
-                          inputMode="decimal"
-                          placeholder={bm.placeholder}
-                          value={values[bm.key] || ""}
-                          onChange={(e) => handleChange(bm.key, e.target.value)}
-                          className="h-12 rounded-xl border-2 border-border bg-card px-4 text-base"
-                        />
-                        {values[bm.key]?.trim() && (
-                          <Check className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+                Reference ranges can vary by laboratory and individual circumstances. Use the range printed on your report and discuss results with your clinician.
+              </p>
             </motion.div>
           ) : (
             <motion.div
@@ -165,30 +130,29 @@ const LabResultsUpload = () => {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="space-y-4"
+              className="space-y-4 pt-5"
             >
-              <Card className="mt-8 border-2 border-primary/30 bg-card">
-                <CardContent className="p-8 flex flex-col items-center text-center gap-3">
+              <Card className="relative mt-8 cursor-pointer border-2 border-primary/30 bg-card">
+                <input
+                  type="file"
+                  aria-label="Choose a lab report"
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                  onChange={handleFileChange}
+                />
+                <CardContent className="min-h-[21rem] p-8 flex flex-col items-center justify-center text-center gap-3">
                   <div className="w-14 h-14 flex items-center justify-center text-primary">
                     <Upload className="w-10 h-10" />
                   </div>
                   <div>
                     <p className="font-display font-bold text-foreground">Tap to upload PDF, JPG, or PNG</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Add a clear image or PDF of your lab report
+                      AI extraction is not connected yet
                     </p>
                   </div>
-                  <label className="cursor-pointer">
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                      className="hidden"
-                      onChange={handleFileChange}
-                    />
-                    <Button variant="outline-clinical" size="sm" asChild>
-                      <span>Select document</span>
-                    </Button>
-                  </label>
+                  <Button variant="outline-clinical" size="sm" tabIndex={-1} aria-hidden="true">
+                    Tap to choose file
+                  </Button>
                 </CardContent>
               </Card>
 
@@ -211,8 +175,8 @@ const LabResultsUpload = () => {
 
               <div className="bg-secondary/50 rounded-xl p-4 flex gap-3">
                 <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Document extraction and secure saving are not available yet. Selecting a file here does not upload or store it.
+                <p className="text-sm text-amber-700 leading-relaxed">
+                  Extracted values will be shown for your review before saving. Extraction and saving are not available yet; selecting a file does not upload or store it.
                 </p>
               </div>
             </motion.div>
@@ -221,17 +185,17 @@ const LabResultsUpload = () => {
       </div>
 
       {/* Bottom CTA */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border p-4">
+      {activeTab === "manual" && <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border p-4">
         <Button
           variant="clinical"
           size="lg"
           className="w-full"
           onClick={handleSubmit}
-          disabled={activeTab === "manual" ? filledCount === 0 : !uploadFile}
+          disabled={filledCount === 0}
         >
-          {activeTab === "upload" ? "Review document" : `Save ${filledCount} Result${filledCount !== 1 ? "s" : ""}`}
+          Save Lab Results
         </Button>
-      </div>
+      </div>}
     </div>
   );
 };
