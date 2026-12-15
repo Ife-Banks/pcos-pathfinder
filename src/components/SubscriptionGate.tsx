@@ -12,7 +12,7 @@ interface Props {
 }
 
 export const SubscriptionGate = ({ require, children }: Props) => {
-    const { subscription, refreshSubscription } = useAuth();
+    const { subscription, refreshSubscription, logout } = useAuth();
   const navigate = useNavigate();
 
     if (!subscription) return null;
@@ -63,14 +63,14 @@ export const SubscriptionGate = ({ require, children }: Props) => {
         </Button>
         <button
           className="mt-3 text-sm text-gray-400 hover:text-gray-600"
-          onClick={() => {
+          onClick={async () => {
             if (require === 'premium') {
               // Soft gate: they can go back to the dashboard
               navigate('/dashboard');
             } else {
               // Hard gate: they are locked out of the dashboard, so they must log out
-              localStorage.removeItem('token');
-              window.location.href = '/login';
+              await logout();
+              navigate('/login');
             }
           }}
         >
