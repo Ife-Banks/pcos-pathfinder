@@ -225,10 +225,11 @@ Also available:
 - `GET /predictions/latest/` + `GET /predictions/history/` — **legacy**
   single-model predictions (6 diseases, female-oriented fields
   `infertility`, `dysmenorrhea`, `pmdd`, `t2d`, `cvd`, `endometrial`,
-  `highest_risk`). ⚠️ These only refresh when someone manually calls
-  `POST /predictions/trigger/` — they will show **stale data** otherwise.
-  Do NOT use them for the risk-trend screen; use
-  `/predictions/comprehensive/history/` (§2.5) instead.
+  `highest_risk`). These refresh automatically once **both** morning and
+  evening check-in sessions are submitted for a day (and via
+  `POST /predictions/trigger/` for manual runs) — but they cover fewer
+  data sources than comprehensive. Prefer `/predictions/comprehensive/`
+  + `/comprehensive/history/` for anything user-facing.
 - `GET /predictions/pcos/` — lightweight variant of comprehensive
   (risk_score, risk_tier, unified_disease_scores, rppg_status only; ~8 KB).
   Supports `?refresh=true` to force recompute.
