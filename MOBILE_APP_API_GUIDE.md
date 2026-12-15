@@ -165,9 +165,17 @@ vitals. All rPPG/check-in data is filtered to **today only**.
     "ChronicStress": 0.22
   },
   "checkin": {
+    "gender": "female",
     "fatigue_vas": 4.0, "hrv_rmssd": 42.5, "pelvic_pressure_vas": 2.0,
     "breast_soreness_vas": 1.0, "bloating_delta_cm": 0.5,
     "acne_severity_likert": 2, "hirsutism_mfg_score": 6,
+    "male_red_flag_any": false,
+    "male_vitality_deficit_index": null,
+    "male_chest_tenderness_score": null,
+    "male_pelvic_discomfort_score": null,
+    "male_urinary_score": null,
+    "male_libido_vas": null,
+    "male_evening_energy_vas": null,
     "summary_date": "2026-11-08"
   },
   "hrv": {
@@ -192,6 +200,15 @@ Any of `rppg` / `mood` / `checkin` / `hrv` may be `null` (no data yet).
   (good 0.8 / poor 0.4 / unknown 0.6).
 - `checkin.hrv_rmssd` = check-in HRV for today; falls back to the latest
   rPPG session's `rmssd` when the check-in has no HRV value.
+- `checkin.gender` = the user's onboarding gender (`"male"` / `"female"` /
+  `null`). Use it to decide which field set to render — female fields
+  (`breast_soreness_vas`, `bloating_delta_cm`, `acne_severity_likert`,
+  `hirsutism_mfg_score`) are null for males, and the `male_*` fields are
+  null for females.
+- **Male evening scores** are populated only after the evening session is
+  submitted via `POST /checkin/session/<id>/submit/` (see §5) — saving
+  evening data alone does not create the daily summary, so `checkin` can
+  be `null` even though the evening form "saved" successfully.
 
 ### 2.4 Hair-pattern latest — `GET /checkin/mfg/`
 
@@ -205,9 +222,13 @@ Paginated (`StandardResultsPagination` → `results`, `count`, `next`, `previous
 newest first. Each item is the same shape as §2.2 `data`.
 
 Also available:
-- `GET /predictions/latest/` — legacy single-model prediction (6 diseases,
-  female-oriented fields `infertility`, `dysmenorrhea`, `pmdd`, `t2d`, `cvd`,
-  `endometrial`, `highest_risk`). Prefer `/comprehensive/` for new UI.
+- `GET /predictions/latest/` + `GET /predictions/history/` — **legacy**
+  single-model predictions (6 diseases, female-oriented fields
+  `infertility`, `dysmenorrhea`, `pmdd`, `t2d`, `cvd`, `endometrial`,
+  `highest_risk`). ⚠️ These only refresh when someone manually calls
+  `POST /predictions/trigger/` — they will show **stale data** otherwise.
+  Do NOT use them for the risk-trend screen; use
+  `/predictions/comprehensive/history/` (§2.5) instead.
 - `GET /predictions/pcos/` — lightweight variant of comprehensive
   (risk_score, risk_tier, unified_disease_scores, rppg_status only; ~8 KB).
   Supports `?refresh=true` to force recompute.
@@ -869,3 +890,56 @@ match them:
 
 That's everything needed for the dashboard. Each Quick Action destination
 then uses the endpoints in §4.
+
+---
+
+## 11. Endpoint corrections & known limitations
+
+Corrections for paths the app may be calling incorrectly, plus features
+that don't exist yet server-side.
+
+### Path corrections
+
+| App may call | Correct path | Notes |
+|---|---|---|
+| `POST /lab-results/upload/` | `POST /direct/lab-documents/` | Multipart upload (`file`, optional `document_type`). Returns a `LabDocument` with PDF text-extraction results. Then `POST /direct/lab-results/` (JSON) to save extracted/manual values. `/direct/lab-results/` GET lists saved results. |
+| `GET /devices/` | `GET /settings/devices/` | List connected wearables. `POST /settings/devices/` to connect, `GET/PATCH/DELETE /settings/devices/<id>/`, `POST /settings/devices/<id>/sync/`. |
+| Privacy export | `POST /settings/privacy/export/` | ⚠️ Currently a stub — returns "queued" but no export is generated yet. Don't surface a working "download" promise to users. |
+| `POST /checkin/hair-pattern/` | same | Exists and works. `/checkin/mfg/` is a legacy alias — prefer `hair-pattern`. |
+
+### Features that do NOT exist yet (404 — do not call)
+
+- `POST /ultrasound/upload/` — no ultrasound endpoint exists.
+- `GET /predict/pcos/referral/` — no referral endpoint. Correct base is
+  `/predictions/` (with an `s`), e.g. `GET /predictions/pcos/`.
+- `POST /reports/generate/` — no reports endpoint exists.
+
+### Behavioral notes
+
+- **`POST /mood/log/complete`** expects the combined payload
+  (`phq4_item1-4`, `affect_valence`, `affect_arousal`, `focus_score`,
+  `memory_score`, `mental_fatigue`, `sleep_quality`, `hours_slept`,
+  optional `cycle_phase`, `log_date`). Validation failures return **422**
+  with per-field errors — a **500** means a server-side fault, not a bad
+  payload; capture the response `meta.request_id` and report it.
+- **`POST /onboarding/step/6/rppg/`** only requires
+  `{"baseline_captured": true}`. HRV metric fields (RMSSD, SDNN, LF_HF,
+  heart_rate, etc.) are accepted-but-ignored — actual rPPG values are
+  stored via `POST /checkin/hrv/` or the rPPG session endpoints instead.
+- **`POST /notifications/push-subscribe/`** expects **Web Push** format:
+  `{endpoint, p256dh, auth}`. There is no FCM/APNs token support yet —
+  native mobile push is not implemented server-side.
+- **`POST /predictions/trigger/`** only recomputes the legacy
+  `PredictionResult` (see §2.5 warning). To force a fresh comprehensive
+  score use `POST /predictions/comprehensive/` or
+  `GET /predictions/pcos/?refresh=true`.
+- **Email verification is not enforced server-side** — unverified users
+  can call the full API. Don't build UX that assumes verification gates
+  access.
+- **CORS**: the API only allows `aimherhealth.com` origins (+ env-configured
+  extras). Flutter **web** builds on localhost/other origins will be
+  blocked by the browser — native mobile is unaffected.
+- **Rate limits**: auth endpoints are throttled ~10/min per IP (login,
+  register), sensitive endpoints ~5/min per user, general ~120/min per
+  user. The dashboard's parallel calls are fine once authenticated, but
+  login bursts from shared IPs (carrier NAT, offices) can hit 429s.
