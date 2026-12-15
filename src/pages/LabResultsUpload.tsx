@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Upload, FileText, Check, Info } from "lucide-react";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { labResultService, type LabResultResponse } from "@/services/labResultService";
 
 interface Biomarker {
   key: string;
@@ -33,33 +34,78 @@ const LabResultsUpload = () => {
   const { toast } = useToast();
   const [values, setValues] = useState<Record<string, string>>({});
   const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedResults, setSavedResults] = useState<LabResultResponse[]>([]);
   const [activeTab, setActiveTab] = useState<"manual" | "upload">("manual");
 
   const filledCount = Object.values(values).filter((v) => v.trim() !== "").length;
+
+  useEffect(() => {
+    labResultService.list().then(setSavedResults).catch(() => {
+      // Keep the add form usable if history cannot be loaded.
+    });
+  }, []);
 
   const handleChange = (key: string, val: string) => {
     if (val !== "" && !/^\d*\.?\d*$/.test(val)) return;
     setValues((prev) => ({ ...prev, [key]: val }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const validTypes = ["application/pdf", "image/jpeg", "image/png"];
-    if (validTypes.includes(file.type)) {
-      setUploadFile(file);
-    } else {
+    if (!validTypes.includes(file.type)) {
       e.target.value = "";
       toast({ title: "Unsupported file", description: "Choose a PDF, JPG, or PNG image.", variant: "destructive" });
+      return;
+    }
+    setUploadFile(file);
+    setDocumentId(null);
+    setIsUploading(true);
+    try {
+      const document = await labResultService.upload(file);
+      setDocumentId(document.id);
+      const suggestions = Object.fromEntries(Object.entries(document.extracted_values || {}).map(([key, value]) => [key, String(value)]));
+      setValues((previous) => ({ ...suggestions, ...previous }));
+      setActiveTab("manual");
+      toast({
+        title: document.extraction_status === "review" ? "Review extracted values" : "Report uploaded securely",
+        description: document.extraction_status === "review"
+          ? "Check the suggested values and correct them before saving."
+          : "This file needs manual entry. Add the lab values and save them when ready.",
+      });
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error?.response?.data?.errors?.file?.[0] || error?.message || "The report could not be uploaded.";
+      toast({ title: "Upload failed", description: message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+      e.target.value = "";
     }
   };
 
-  const handleSubmit = () => {
-    toast({
-      title: "Lab results aren’t connected yet",
-      description: "Your entries have not been saved. Connect the lab-results service to enable secure saving and document extraction.",
-      variant: "destructive",
-    });
+  const handleSubmit = async () => {
+    setIsSaving(true);
+    try {
+      const numericValues = Object.fromEntries(
+        Object.entries(values)
+          .filter(([, value]) => value.trim() !== "")
+          .map(([key, value]) => [key, Number(value)]),
+      );
+      const saved = await labResultService.save({ values: numericValues, ...(documentId ? { document_id: documentId } : {}) });
+      setSavedResults((previous) => [saved, ...previous]);
+      toast({ title: "Lab results saved", description: `${Object.keys(numericValues).length} result${Object.keys(numericValues).length === 1 ? "" : "s"} saved to your account.` });
+      setValues({});
+      setDocumentId(null);
+      setUploadFile(null);
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error?.message || "Your lab results could not be saved.";
+      toast({ title: "Could not save results", description: message, variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -123,6 +169,26 @@ const LabResultsUpload = () => {
               <p className="px-1 text-xs leading-relaxed text-muted-foreground">
                 Reference ranges can vary by laboratory and individual circumstances. Use the range printed on your report and discuss results with your clinician.
               </p>
+              {savedResults.length > 0 && (
+                <section className="space-y-3 pt-3" aria-label="Saved lab results">
+                  <h2 className="font-display font-semibold text-sm text-foreground">Recently saved</h2>
+                  {savedResults.slice(0, 3).map((result) => (
+                    <Card key={result.id} className="border-border bg-card shadow-none">
+                      <CardContent className="p-4">
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          {result.result_date ? new Date(`${result.result_date}T00:00:00`).toLocaleDateString() : new Date(result.created_at).toLocaleDateString()}
+                        </p>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                          {Object.entries(result.values).map(([key, value]) => {
+                            const marker = BIOMARKERS.find((item) => item.key === key);
+                            return <p key={key} className="text-xs text-foreground">{marker?.label || key}: {value} {marker?.unit}</p>;
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </section>
+              )}
             </motion.div>
           ) : (
             <motion.div
@@ -147,7 +213,7 @@ const LabResultsUpload = () => {
                   <div>
                     <p className="font-display font-bold text-foreground">Tap to upload PDF, JPG, or PNG</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      AI extraction is not connected yet
+                      Text-based PDFs are checked for lab values. Images and scanned reports need manual entry.
                     </p>
                   </div>
                   <Button variant="outline-clinical" size="sm" tabIndex={-1} aria-hidden="true">
@@ -167,7 +233,7 @@ const LabResultsUpload = () => {
                           {(uploadFile.size / 1024).toFixed(0)} KB
                         </p>
                       </div>
-                      <Badge className="bg-accent/10 text-accent border-0">Ready</Badge>
+                      <Badge className="bg-accent/10 text-accent border-0">{isUploading ? "Uploading…" : documentId ? "Uploaded securely" : "Selected"}</Badge>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -176,7 +242,7 @@ const LabResultsUpload = () => {
               <div className="bg-secondary/50 rounded-xl p-4 flex gap-3">
                 <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-700 leading-relaxed">
-                  Extracted values will be shown for your review before saving. Extraction and saving are not available yet; selecting a file does not upload or store it.
+                  Reports are stored privately with your account. Text in PDFs may be suggested as values; images and scanned PDFs are saved for manual entry. Review every suggested value before saving.
                 </p>
               </div>
             </motion.div>
@@ -191,9 +257,9 @@ const LabResultsUpload = () => {
           size="lg"
           className="w-full"
           onClick={handleSubmit}
-          disabled={filledCount === 0}
+          disabled={filledCount === 0 || isSaving || isUploading}
         >
-          Save Lab Results
+          {isSaving ? "Saving…" : "Save Lab Results"}
         </Button>
       </div>}
     </div>
