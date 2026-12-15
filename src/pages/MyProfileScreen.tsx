@@ -142,6 +142,7 @@ const MyProfileScreen = () => {
 
   // Profile editing state
   const [editingProfile, setEditingProfile] = useState(false);
+  const [showDemographics, setShowDemographics] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editForm, setEditForm] = useState({
     full_name: "",
@@ -384,28 +385,45 @@ const MyProfileScreen = () => {
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider">
-                  Demographics
-                </h3>
-                {!editingProfile ? (
-                  <button onClick={startEditProfile} className="flex items-center gap-1 text-xs font-medium" style={{ color: TEAL }}>
-                    <Pencil className="h-3 w-3" /> Edit
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <button onClick={cancelEditProfile} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
-                    <button onClick={saveEditProfile} disabled={savingProfile} className="flex items-center gap-1 text-xs font-medium text-white px-2.5 py-1 rounded-lg" style={{ backgroundColor: TEAL }}>
-                      {savingProfile ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save
-                    </button>
-                  </div>
-                )}
-              </div>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Health Data
+              </h3>
               <Card className="border border-gray-200">
-                <CardContent className="p-4">
+                <button
+                  type="button"
+                  aria-expanded={showDemographics}
+                  onClick={() => setShowDemographics(open => !open)}
+                  className="w-full flex items-center gap-3 p-4 text-left rounded-2xl hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                >
+                  <div className="h-11 w-11 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
+                    <User className="h-5 w-5" style={{ color: TEAL }} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-semibold text-sm text-gray-900">Demographics</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Personal, physical, and health details</p>
+                  </div>
+                  <ChevronRight className={`h-5 w-5 text-gray-500 transition-transform ${showDemographics ? 'rotate-90' : ''}`} />
+                </button>
+                {showDemographics && (
+                  <div className="border-t border-gray-100">
+                    <div className="flex justify-end px-4 pt-3">
+                      {!editingProfile ? (
+                        <button onClick={startEditProfile} className="flex items-center gap-1 text-xs font-medium" style={{ color: TEAL }}>
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button onClick={cancelEditProfile} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
+                          <button onClick={saveEditProfile} disabled={savingProfile} className="flex items-center gap-1 text-xs font-medium text-white px-2.5 py-1 rounded-lg" style={{ backgroundColor: TEAL }}>
+                            {savingProfile ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <CardContent className="p-4 pt-3">
                   {editingProfile ? (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Full Name</Label>
                           <Input value={editForm.full_name} onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))} className="h-9 text-sm" />
@@ -415,7 +433,7 @@ const MyProfileScreen = () => {
                           <Input value={editForm.phone_number} onChange={e => setEditForm(p => ({ ...p, phone_number: e.target.value }))} placeholder="+234..." className="h-9 text-sm" />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Date of Birth</Label>
                           <Input type="date" value={editForm.date_of_birth} onChange={e => setEditForm(p => ({ ...p, date_of_birth: e.target.value }))} className="h-9 text-sm" />
@@ -429,7 +447,7 @@ const MyProfileScreen = () => {
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Nationality</Label>
                           <select value={editForm.nationality} onChange={e => setEditForm(p => ({ ...p, nationality: e.target.value }))} className="w-full h-9 px-3 border rounded-lg text-sm bg-white">
@@ -445,7 +463,7 @@ const MyProfileScreen = () => {
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Height (cm)</Label>
                           <Input type="number" value={editForm.height_cm} onChange={e => setEditForm(p => ({ ...p, height_cm: e.target.value }))} placeholder="e.g. 165" className="h-9 text-sm" />
@@ -512,7 +530,7 @@ const MyProfileScreen = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-4">
+                      <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <p className="text-xs text-gray-500">Blood Group</p>
                           <p className="font-display font-semibold text-sm text-gray-900">{profileData?.blood_group || "Not set"}</p>
@@ -524,7 +542,9 @@ const MyProfileScreen = () => {
                       </div>
                     </>
                   )}
-                </CardContent>
+                    </CardContent>
+                  </div>
+                )}
               </Card>
             </motion.div>
 
