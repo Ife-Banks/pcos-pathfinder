@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
+import { ArrowLeft, Plus, ChevronLeft, ChevronRight, AlertCircle, Pencil, Trash2 } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ const CycleHistory = () => {
   const [data, setData] = useState<HistoryResponse['data'] | null>(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [expandedCycle, setExpandedCycle] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -94,6 +95,25 @@ const CycleHistory = () => {
 
   const formatLoggedAt = (dateStr: string) => {
     return format(new Date(dateStr), "MMM d, yyyy 'at' h:mm a");
+  };
+
+  const handleDeleteCycle = async (cycle: Cycle) => {
+    const label = formatDateRange(cycle.periodStartDate, cycle.periodEndDate);
+    if (!window.confirm(`Delete the period logged ${label}? This cannot be undone.`)) return;
+    setDeletingId(cycle.id);
+    try {
+      await menstrualService.deleteCycle(cycle.id);
+      toast({ title: 'Cycle deleted' });
+      await fetchHistory();
+    } catch (err) {
+      toast({
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'Failed to delete cycle',
+        variant: 'destructive',
+      });
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const renderStatsBar = () => {
@@ -289,9 +309,32 @@ const CycleHistory = () => {
                   <span className="text-sm font-semibold text-gray-900">
                     {formatDateRange(cycle.periodStartDate, cycle.periodEndDate)}
                   </span>
-                  <span className="text-xs text-gray-500">
-                    {cycle.mensesLength} days • Cycle {cycle.cycleNumber}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-gray-500">
+                      {cycle.mensesLength} days • Cycle {cycle.cycleNumber}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/period-logging?edit=${cycle.id}`);
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-[#4A3F8F] transition-colors"
+                      title="Edit cycle"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteCycle(cycle);
+                      }}
+                      disabled={deletingId === cycle.id}
+                      className="p-1.5 text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                      title="Delete cycle"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 
                 <div className="flex gap-1 mb-2">

@@ -1,22 +1,46 @@
-import { useState, useEffect } from 'react';
-import { parsePhoneNumberFromString, getExampleNumber } from 'libphonenumber-js';
-import { ChevronDown } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  parsePhoneNumberFromString,
+  getExampleNumber,
+  getCountries,
+  getCountryCallingCode,
+  AsYouType,
+} from 'libphonenumber-js';
+import { ChevronDown, Search } from 'lucide-react';
 
 interface Country {
   name: string;
   code: string;
   iso: string;
-  maxDigits?: number;
+  maxDigits: number;
 }
 
-const countries: Country[] = [
-  { name: 'Nigeria', code: '+234', iso: 'NG', maxDigits: 10 },
-  { name: 'Ghana', code: '+233', iso: 'GH' },
-  { name: 'Kenya', code: '+254', iso: 'KE' },
-  { name: 'South Africa', code: '+27', iso: 'ZA' },
-  { name: 'United Kingdom', code: '+44', iso: 'GB' },
-  { name: 'United States', code: '+1', iso: 'US', maxDigits: 10 },
-];
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+const ALL_COUNTRIES: Country[] = getCountries()
+  .map((iso) => {
+    let name = iso;
+    try {
+      name = regionNames.of(iso) ?? iso;
+    } catch {
+      // fall back to iso code
+    }
+    // National-number length derived from the country's example number —
+    // a safe cap for "as you type" formatting.
+    let maxDigits = 15;
+    try {
+      const ex = getExampleNumber(iso, undefined);
+      if (ex) maxDigits = ex.nationalNumber.length;
+    } catch {
+      // keep default
+    }
+    return { name, code: `+${getCountryCallingCode(iso)}`, iso, maxDigits };
+  })
+  .sort((a, b) => {
+    if (a.iso === 'NG') return -1;
+    if (b.iso === 'NG') return 1;
+    return a.name.localeCompare(b.name);
+  });
 
 interface PhoneInputProps {
   value: string;
@@ -35,81 +59,78 @@ const PhoneInput = ({
   disabled = false,
   className = ''
 }: PhoneInputProps) => {
-  const [selectedCountry, setSelectedCountry] = useState<Country>(countries[0]);
-  const [localNumber, setLocalNumber] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<Country>(ALL_COUNTRIES[0]);
+  const [digits, setDigits] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
-    if (value && value.startsWith('+')) {
-      const parsed = parsePhoneNumberFromString(value);
-      if (parsed) {
-        const countryCode = '+' + parsed.countryCallingCode;
-        const country = countries.find(c => c.code === countryCode);
-        if (country) {
-          setSelectedCountry(country);
-          setLocalNumber(parsed.nationalNumber);
-        } else {
-          const country = countries.find(c => c.code.startsWith('+'));
-          if (country) {
-            setSelectedCountry(country);
-            setLocalNumber(value.replace(country.code, ''));
-          }
-        }
-      } else {
-        for (const country of countries) {
-          if (value.startsWith(country.code)) {
-            setSelectedCountry(country);
-            setLocalNumber(value.replace(country.code, ''));
-            break;
-          }
-        }
+    if (!value) return;
+    const parsed = parsePhoneNumberFromString(value);
+    if (parsed) {
+      const country = ALL_COUNTRIES.find((c) => c.iso === parsed.country);
+      if (country) {
+        setSelectedCountry(country);
+        setDigits(parsed.nationalNumber.replace(/\D/g, ''));
+        return;
       }
-    } else if (value && !value.startsWith('+')) {
-      setLocalNumber(value);
     }
-  }, []);
+    const byCode = ALL_COUNTRIES
+      .slice()
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((c) => value.startsWith(c.code));
+    if (byCode) {
+      setSelectedCountry(byCode);
+      setDigits(value.slice(byCode.code.length).replace(/\D/g, ''));
+    } else {
+      setDigits(value.replace(/\D/g, ''));
+    }
+  }, [value]);
 
-  const formatDisplay = (digits: string, countryCode: string): string => {
-    if (countryCode === '+234') {
-      const d = digits.replace(/\D/g, '').slice(0, 10);
-      if (d.length <= 3) return d;
-      if (d.length <= 6) return `${d.slice(0, 3)} ${d.slice(3)}`;
-      return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  const filteredCountries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return ALL_COUNTRIES;
+    return ALL_COUNTRIES.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.code.includes(q) || c.iso.toLowerCase() === q
+    );
+  }, [search]);
+
+  const displayValue = useMemo(() => {
+    if (!digits) return '';
+    try {
+      const formatter = new AsYouType(selectedCountry.iso);
+      return formatter.input(digits);
+    } catch {
+      return digits;
     }
-    return digits;
+  }, [digits, selectedCountry.iso]);
+
+  const emitValue = (country: Country, rawDigits: string) => {
+    if (!rawDigits) {
+      onChange('');
+      return;
+    }
+    const fullNumber = country.code + rawDigits;
+    const parsed = parsePhoneNumberFromString(fullNumber);
+    if (parsed && parsed.isValid()) {
+      onChange(parsed.format('E.164'));
+    } else {
+      onChange(fullNumber);
+    }
   };
 
   const handleLocalNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/[^\d]/g, '');
-    const maxDigits = selectedCountry.maxDigits;
-    const truncated = maxDigits ? raw.slice(0, maxDigits) : raw;
-    setLocalNumber(truncated);
-
-    if (truncated.length > 0) {
-      const fullNumber = selectedCountry.code + truncated;
-      const parsed = parsePhoneNumberFromString(fullNumber);
-      if (parsed && parsed.isValid()) {
-        onChange(parsed.format('E.164'));
-      } else if (truncated.length >= 7) {
-        onChange(selectedCountry.code + truncated);
-      }
-    } else {
-      onChange('');
-    }
+    const truncated = raw.slice(0, selectedCountry.maxDigits);
+    setDigits(truncated);
+    emitValue(selectedCountry, truncated);
   };
 
   const handleCountrySelect = (country: Country) => {
     setSelectedCountry(country);
     setShowDropdown(false);
-    if (localNumber) {
-      const fullNumber = country.code + localNumber;
-      const parsed = parsePhoneNumberFromString(fullNumber);
-      if (parsed && parsed.isValid()) {
-        onChange(parsed.format('E.164'));
-      } else {
-        onChange(country.code + localNumber);
-      }
-    }
+    setSearch('');
+    emitValue(country, digits);
   };
 
   const getExample = () => {
@@ -132,49 +153,75 @@ const PhoneInput = ({
             type="button"
             onClick={() => !disabled && setShowDropdown(!showDropdown)}
             className={`flex items-center justify-between w-full px-3 py-2.5 border rounded-lg bg-white text-left text-sm transition-colors ${
-              disabled 
-                ? 'bg-gray-100 cursor-not-allowed opacity-50' 
+              disabled
+                ? 'bg-gray-100 cursor-not-allowed opacity-50'
                 : 'hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500'
             } ${error ? 'border-red-500' : 'border-gray-300'}`}
             disabled={disabled}
           >
-            <span className="font-medium">
+            <span className="font-medium truncate">
               {selectedCountry.name} <span className="text-gray-500">{selectedCountry.code}</span>
             </span>
-            <ChevronDown className="h-4 w-4 text-gray-400" />
+            <ChevronDown className="h-4 w-4 text-gray-400 shrink-0" />
           </button>
-          
+
           {showDropdown && (
-            <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
-              {countries.map((country) => (
-                <button
-                  key={country.iso}
-                  type="button"
-                  onClick={() => handleCountrySelect(country)}
-                  className={`w-full px-3 py-2.5 text-left text-sm hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg ${
-                    selectedCountry.iso === country.iso ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-700'
-                  }`}
-                >
-                  {country.name} <span className="text-gray-500">{country.code}</span>
-                </button>
-              ))}
+            <div className="absolute z-50 w-72 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+              <div className="p-2 border-b border-gray-100">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search country..."
+                    className="w-full pl-8 pr-2 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-teal-500"
+                    autoFocus
+                  />
+                </div>
+              </div>
+              <div className="max-h-60 overflow-y-auto">
+                {filteredCountries.length === 0 ? (
+                  <p className="px-3 py-4 text-sm text-gray-400 text-center">No countries found</p>
+                ) : (
+                  filteredCountries.map((country) => (
+                    <button
+                      key={country.iso}
+                      type="button"
+                      onClick={() => handleCountrySelect(country)}
+                      className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${
+                        selectedCountry.iso === country.iso ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-700'
+                      }`}
+                    >
+                      {country.name} <span className="text-gray-500">{country.code}</span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
           )}
         </div>
 
         <input
           type="tel"
-          value={formatDisplay(localNumber, selectedCountry.code)}
+          value={displayValue}
           onChange={handleLocalNumberChange}
+          onPaste={(e) => {
+            e.preventDefault();
+            const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+            const truncated = pasted.slice(0, selectedCountry.maxDigits);
+            setDigits(truncated);
+            emitValue(selectedCountry, truncated);
+          }}
           placeholder={getExample()}
           disabled={disabled}
-          maxLength={selectedCountry.maxDigits ? selectedCountry.maxDigits + 2 : 20}
+          maxLength={selectedCountry.maxDigits + 6}
           className={`flex-1 px-3 py-2.5 border rounded-lg text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 ${
             disabled ? 'bg-gray-100 cursor-not-allowed opacity-50' : 'bg-white'
           } ${error ? 'border-red-500' : 'border-gray-300'}`}
         />
       </div>
-      
+
       {error && (
         <p className="text-xs text-red-500 mt-1">{error}</p>
       )}

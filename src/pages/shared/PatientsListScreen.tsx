@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fmcAPI } from '@/services/fmcService';
+import apiClient from '@/services/apiClient';
 
 interface Patient {
   id: string;
@@ -55,19 +56,34 @@ const PatientsListScreen: React.FC<PatientsListScreenProps> = ({
   const loadPatients = async () => {
     setLoading(true);
     try {
-      const response = await fmcAPI.getCases();
-      const cases = response.data || [];
-      setPatients(cases.map((c: any) => ({
-        id: c.id,
-        email: c.patient?.email || '',
-        full_name: c.patient?.full_name || '',
-        phone: c.patient?.phone || '',
-        gender: c.patient?.onboarding_profile?.gender || '',
-        condition: c.condition || '',
-        severity: c.severity || '',
-        registered_at: c.opened_at ? c.opened_at.split('T')[0] : '',
-        status: c.status || 'active',
-      })));
+      if (facility === 'cln') {
+        const res = await apiClient.get('/centers/clinic/records/');
+        const records = res.data?.data ?? res.data ?? [];
+        const arr = Array.isArray(records) ? records : [];
+        setPatients(arr.map((r: any) => ({
+          id: r.id,
+          email: r.patient_email || '',
+          full_name: r.patient_name || '',
+          condition: r.condition || '',
+          severity: r.severity || '',
+          registered_at: r.created_at ? r.created_at.split('T')[0] : '',
+          status: r.status || 'new',
+        })));
+      } else {
+        const response = await fmcAPI.getCases();
+        const cases = response.data || [];
+        setPatients(cases.map((c: any) => ({
+          id: c.id,
+          email: c.patient?.email || '',
+          full_name: c.patient?.full_name || '',
+          phone: c.patient?.phone || '',
+          gender: c.patient?.onboarding_profile?.gender || '',
+          condition: c.condition || '',
+          severity: c.severity || '',
+          registered_at: c.opened_at ? c.opened_at.split('T')[0] : '',
+          status: c.status || 'active',
+        })));
+      }
     } catch (err) {
       console.error('Failed to load patients:', err);
     } finally {
@@ -99,7 +115,7 @@ const PatientsListScreen: React.FC<PatientsListScreenProps> = ({
           <p className="text-gray-500">Manage registered patients at {facilityName}</p>
         </div>
         <Button 
-          onClick={() => navigate(`/${facility}/register-patient`)}
+          onClick={() => navigate(facility === 'cln' ? '/clinic/register' : `/${facility}/register-patient`)}
           className={`bg-${themeColor}-600 hover:bg-${themeColor}-700`}
         >
           <UserPlus className="h-4 w-4 mr-2" />

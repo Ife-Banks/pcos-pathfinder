@@ -22,8 +22,12 @@ export interface NotificationPreferences {
   weekly_prompts_enabled: boolean;
   period_alerts_enabled: boolean;
   risk_score_updates_enabled: boolean;
+  clinician_updates_enabled: boolean;
   wearable_sync_reminders: boolean;
   subscription_expiry_reminders: boolean;
+  quiet_hours_enabled: boolean;
+  quiet_hours_from: string;
+  quiet_hours_to: string;
   do_not_disturb: boolean;
 }
 

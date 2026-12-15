@@ -64,12 +64,24 @@ const TIER_OPTIONS: Record<string, { value: string; label: string }[]> = {
   fmc: { value: 'fmc', label: 'Federal Medical Centre (FMC)' },
   fth: { value: 'fth', label: 'Federal Teaching Hospital (FTH)' },
   hmo: { value: 'hmo', label: 'Health Maintenance Organization (HMO)' },
-  cln: { value: 'cln', label: 'Clinic' },
+  cln: { value: 'cln', label: 'Specialist Clinic' },
   pvt: { value: 'pvt', label: 'Private Hospital' },
   ptth: { value: 'ptth', label: 'Private Teaching Hospital' },
   sth: { value: 'sth', label: 'State General Hospital (STH)' },
   stth: { value: 'stth', label: 'State Teaching Hospital (STTH)' },
   phc: { value: 'phc', label: 'Primary Health Centre (PHC)' },
+};
+
+const TIER_TO_FACILITY_TYPE: Record<string, string> = {
+  phc: 'phc',
+  fmc: 'fmc',
+  sth: 'state_hospital',
+  stth: 'state_teaching_hospital',
+  fth: 'federal_teaching_hospital',
+  cln: 'clinic',
+  pvt: 'private_hospital',
+  ptth: 'private_teaching_hospital',
+  hmo: 'hmo',
 };
 
 interface Facility {
@@ -116,7 +128,7 @@ const FACILITY_TYPE_OPTIONS = [
   { value: 'state_hospital', label: 'State General Hospital (STH)' },
   { value: 'state_teaching_hospital', label: 'State Teaching Hospital (STTH)' },
   { value: 'federal_teaching_hospital', label: 'Federal Teaching Hospital (FTH)' },
-  { value: 'clinic', label: 'Clinic' },
+  { value: 'clinic', label: 'Specialist Clinic (Private)' },
   { value: 'private_hospital', label: 'Private Hospital' },
   { value: 'private_teaching_hospital', label: 'Private Teaching Hospital' },
   { value: 'hmo', label: 'Health Maintenance Organization (HMO)' },
@@ -262,7 +274,7 @@ function AllFacilitiesTab({ navigate, adminRole }: { navigate: any; adminRole: s
       fmc: { bg: 'bg-red-100', text: 'text-red-700', label: 'FMC' },
       fth: { bg: 'bg-purple-100', text: 'text-purple-700', label: 'FTH' },
       hmo: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'HMO' },
-      cln: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Clinic' },
+      cln: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Specialist Clinic' },
       pvt: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'Private' },
       ptth: { bg: 'bg-pink-100', text: 'text-pink-700', label: 'PTTH' },
     };
@@ -476,7 +488,10 @@ function CreateFacilityTab({ navigate, adminRole }: { navigate: any; adminRole: 
     email: '',
     zone: '',
     facility_type: 'public',
+    admin_full_name: '',
+    admin_email: '',
   });
+  const [createdCreds, setCreatedCreds] = useState<{ email: string; temp_password: string } | null>(null);
 
   const creatableTiers = CREATABLE_TIERS[adminRole] || [];
   const tierOptions = creatableTiers.map(t => TIER_OPTIONS[t]).filter(Boolean);
@@ -542,6 +557,9 @@ function CreateFacilityTab({ navigate, adminRole }: { navigate: any; adminRole: 
     if (!form.state_id) newErrors.state_id = 'State is required';
     if (form.tier === 'phc' && !form.lga_id && !form.lga_custom_name) newErrors.lga_id = 'LGA is required for PHC';
     if (form.tier !== 'phc' && !form.zone.trim()) newErrors.zone = 'Zone is required for this tier';
+    if (!form.admin_full_name.trim()) newErrors.admin_full_name = 'Admin full name is required';
+    if (!form.admin_email.trim()) newErrors.admin_email = 'Admin email is required';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.admin_email.trim())) newErrors.admin_email = 'Enter a valid email';
     return newErrors;
   };
 
@@ -549,36 +567,41 @@ function CreateFacilityTab({ navigate, adminRole }: { navigate: any; adminRole: 
     e.preventDefault();
     setSuccess('');
     setError('');
+    setCreatedCreds(null);
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) { setErrors(validationErrors); return; }
     setSubmitting(true);
     try {
-      const selectedState = states.find(s => s.state_id === form.state_id);
-      const stateName = selectedState?.state_name || '';
-      const lgaName = form.lga_id
-        ? filteredLgas.find(l => l.id === form.lga_id)?.name || ''
-        : form.lga_custom_name || '';
-
       const payload: any = {
-        tier: form.tier,
+        facility_type: TIER_TO_FACILITY_TYPE[form.tier] || form.tier,
         name: form.name.trim(),
         code: form.code.trim(),
-        state: stateName,
-        zone: form.zone.trim(),
-        facility_type: form.facility_type,
+        state_id: form.state_id,
+        admin_full_name: form.admin_full_name.trim(),
+        admin_email: form.admin_email.trim(),
       };
-      if (form.tier === 'phc' && lgaName) payload.lga = lgaName;
+      if (form.tier === 'phc') {
+        if (form.lga_id) payload.lga_id = form.lga_id;
+        else if (form.lga_custom_name.trim()) payload.lga_custom_name = form.lga_custom_name.trim();
+      } else if (form.zone.trim()) {
+        payload.zone = form.zone.trim();
+      }
       if (form.address.trim()) payload.address = form.address.trim();
       if (form.phone.trim()) payload.phone = form.phone.trim();
       if (form.email.trim()) payload.email = form.email.trim();
 
-      await adminAPI.createFacilityHierarchy(payload);
-      setSuccess(`Facility created successfully. You can now assign an admin from the Manage Admins tab.`);
-      setForm({ tier: '', state_id: '', lga_id: '', lga_custom_name: '', name: '', code: '', address: '', phone: '', email: '', zone: '', facility_type: 'public' });
+      const res = await lgaAPI.createFacilityDirect(payload);
+      const creds = res?.data?.data || res?.data || {};
+      if (creds.temp_password) {
+        setCreatedCreds({ email: creds.admin_email || form.admin_email.trim(), temp_password: creds.temp_password });
+      }
+      setSuccess(`Facility "${form.name.trim()}" created successfully with its admin account.`);
+      setForm({ tier: '', state_id: '', lga_id: '', lga_custom_name: '', name: '', code: '', address: '', phone: '', email: '', zone: '', facility_type: 'public', admin_full_name: '', admin_email: '' });
     } catch (err: any) {
       if (err?.response?.data) {
         const data = err.response.data;
         if (data.detail) setError(data.detail);
+        else if (data.message) setError(data.message);
         else {
           const mapped: Record<string, string> = {};
           Object.entries(data).forEach(([key, value]) => { if (Array.isArray(value)) mapped[key] = value[0]; });
@@ -614,6 +637,30 @@ function CreateFacilityTab({ navigate, adminRole }: { navigate: any; adminRole: 
           <form onSubmit={handleSubmit} className="space-y-4">
             {success && <Alert className="bg-green-50 border-green-200 text-green-800"><CheckCircle className="h-4 w-4" /><AlertDescription>{success}</AlertDescription></Alert>}
             {error && <Alert className="bg-red-50 border-red-200 text-red-800"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
+            {createdCreds && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-md space-y-2">
+                <div className="flex items-center gap-2 text-amber-800 font-semibold">
+                  <AlertTriangle className="h-4 w-4" />
+                  Admin Temporary Password
+                </div>
+                <p className="text-sm text-amber-700">
+                  Share this password with <strong>{createdCreds.email}</strong>. It will only be shown once. Credentials were also sent by email.
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 px-3 py-2 bg-white border border-amber-300 rounded text-sm font-mono text-gray-900 select-all">
+                    {createdCreds.temp_password}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => { navigator.clipboard.writeText(createdCreds.temp_password); }}
+                  >
+                    <Check className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="tier">Facility Tier *</Label>
@@ -725,6 +772,23 @@ function CreateFacilityTab({ navigate, adminRole }: { navigate: any; adminRole: 
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} className={errors.email ? 'border-red-500' : ''} placeholder="facility@example.com" />
                 {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+              </div>
+            </div>
+
+            <div className="border-t pt-4 space-y-3">
+              <h3 className="text-sm font-semibold text-gray-900">Admin Account</h3>
+              <p className="text-xs text-gray-500">A facility admin account will be created with a temporary password.</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="admin_full_name">Admin Full Name *</Label>
+                  <Input id="admin_full_name" value={form.admin_full_name} onChange={e => handleChange('admin_full_name', e.target.value)} className={errors.admin_full_name ? 'border-red-500' : ''} placeholder="e.g. Jane Admin" />
+                  {errors.admin_full_name && <p className="text-sm text-red-500">{errors.admin_full_name}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="admin_email">Admin Email *</Label>
+                  <Input id="admin_email" type="email" value={form.admin_email} onChange={e => handleChange('admin_email', e.target.value)} className={errors.admin_email ? 'border-red-500' : ''} placeholder="admin@example.com" />
+                  {errors.admin_email && <p className="text-sm text-red-500">{errors.admin_email}</p>}
+                </div>
               </div>
             </div>
 

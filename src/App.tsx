@@ -40,6 +40,7 @@ import FMCAnalyticsScreen from "./pages/fmc/FMCAnalyticsScreen";
 import FMCAlertsScreen from "./pages/fmc/FMCAlertsScreen";
 import FMCDischargeScreen from "./pages/fmc/FMCDischargeScreen";
 import PHCStaffManagementScreen from "./pages/phc/PHCStaffManagementScreen";
+import PHCClinicianManagementScreen from "./pages/phc/PHCClinicianManagementScreen";
 // PHC screens
 import PHCStaffLoginScreen from "./pages/phc/PHCStaffLoginScreen";
 // STH screens
@@ -74,6 +75,14 @@ import STTHDashboardScreen from "./pages/stth/STTHDashboardScreen";
 import FTHDashboardScreen from "./pages/fth/FTHDashboardScreen";
 import HMODashboardScreen from "./pages/hmo/HMODashboardScreen";
 import ClinicDashboardScreen from "./pages/clinic/ClinicDashboardScreen";
+import ClinicStaffManagementScreen from "./pages/clinic/ClinicStaffManagementScreen";
+import ClinicClinicianManagementScreen from "./pages/clinic/ClinicClinicianManagementScreen";
+import ClinicRecordsScreen from "./pages/clinic/ClinicRecordsScreen";
+import ClinicWalkInRegistrationScreen from "./pages/clinic/ClinicWalkInRegistrationScreen";
+import ClinicConsultationScreen from "./pages/clinic/ClinicConsultationScreen";
+import ClinicPrescriptionsScreen from "./pages/clinic/ClinicPrescriptionsScreen";
+import ClinicAnalyticsScreen from "./pages/clinic/ClinicAnalyticsScreen";
+import ClinicProfileScreen from "./pages/clinic/ClinicProfileScreen";
 import PVTDashboardScreen from "./pages/pvt/PVTDashboardScreen";
 import PTTHDashboardScreen from "./pages/ptth/PTTHDashboardScreen";
 // Admin imports
@@ -277,6 +286,7 @@ const AppRoutes = () => {
                       <Route path="/phc/alerts" element={<PHCNotificationsScreen />} />
                       <Route path="/phc/settings" element={<PHCProfileSettingsScreen />} />
                       <Route path="/phc/staff" element={<PHCStaffManagementScreen />} />
+                      <Route path="/phc/clinicians" element={<PHCClinicianManagementScreen />} />
                     </Route>
                     {/* STH Routes */}
                     <Route path="/sth/login" element={<STHStaffLoginScreen />} />
@@ -308,10 +318,18 @@ const AppRoutes = () => {
                     </Route>
 {/* Clinic Routes */}
                     <Route path="/clinic/login" element={<ClinicStaffLoginScreen />} />
-                    <Route path="/clinic/patients" element={<PatientsListScreen facility="cln" facilityName="Private Clinic" themeColor="orange" />} />
                     <Route path="/clinic/register-patient" element={<RegisterPatientScreen facility="cln" themeColor="orange" facilityName="Private Clinic" />} />
                     <Route path="/clinic" element={<ClinicLayout />}>
                       <Route path="/clinic/dashboard" element={<ClinicDashboardScreen />} />
+                      <Route path="/clinic/staff" element={<ClinicStaffManagementScreen />} />
+                      <Route path="/clinic/clinicians" element={<ClinicClinicianManagementScreen />} />
+                      <Route path="/clinic/records" element={<ClinicRecordsScreen />} />
+                      <Route path="/clinic/patients" element={<PatientsListScreen facility="cln" facilityName="Specialist Clinic" themeColor="orange" />} />
+                      <Route path="/clinic/register" element={<ClinicWalkInRegistrationScreen />} />
+                      <Route path="/clinic/consultation" element={<ClinicConsultationScreen />} />
+                      <Route path="/clinic/prescriptions" element={<ClinicPrescriptionsScreen />} />
+                      <Route path="/clinic/analytics" element={<ClinicAnalyticsScreen />} />
+                      <Route path="/clinic/profile" element={<ClinicProfileScreen />} />
                     </Route>
                     {/* Private Hospital Routes */}
                     <Route path="/pvt/login" element={<PrivateHospitalLoginScreen />} />

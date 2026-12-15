@@ -170,7 +170,7 @@ const AdminFacilityDetailScreen = () => {
       fmc: { bg: 'bg-red-100', text: 'text-red-700', label: 'Federal Medical Centre' },
       fth: { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Federal Teaching Hospital' },
       hmo: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'Health Insurance (HMO)' },
-      cln: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Clinic' },
+      cln: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Specialist Clinic' },
       pvt: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'Private Hospital' },
       ptth: { bg: 'bg-pink-100', text: 'text-pink-700', label: 'Private Teaching Hospital' },
     };

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Calendar as CalendarIcon, Check, AlertCircle, RefreshCw } from "lucide-react";
 import { format, eachDayOfInterval, differenceInDays } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { menstrualService, CriterionFlags, DerivedFeatures, Predictions } from "@/services/menstrualService";
+import { menstrualService, CriterionFlags, DerivedFeatures, Predictions, Cycle } from "@/services/menstrualService";
 import { predictionService } from "@/services/predictionService";
 
 const PRIMARY_PURPLE = '#4A3F8F';
@@ -55,6 +55,9 @@ const diseaseLabels: Record<string, string> = {
 
 const PeriodLogging = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editCycleId = searchParams.get('edit');
+  const [editingCycle, setEditingCycle] = useState<Cycle | null>(null);
   const [step, setStep] = useState<Step>(1);
   const [saving, setSaving] = useState(false);
   const [loadingText, setLoadingText] = useState('');
@@ -85,9 +88,34 @@ const PeriodLogging = () => {
   useEffect(() => {
     if (startDate && endDate && startDate <= endDate) {
       const days = eachDayOfInterval({ start: startDate, end: endDate });
-      setBleedingScores(days.map(() => 2));
+      setBleedingScores(prev => (prev.length === days.length ? prev : days.map(() => 2)));
     }
   }, [startDate, endDate]);
+
+  // Prefill the wizard when arriving via ?edit=<cycleId> from Cycle History
+  useEffect(() => {
+    if (!editCycleId) return;
+    let cancelled = false;
+    menstrualService.getCycleHistory()
+      .then((res) => {
+        if (cancelled) return;
+        const cycle = res.data?.cycles?.find((c) => c.id === editCycleId);
+        if (!cycle) return;
+        setEditingCycle(cycle);
+        const s = new Date(cycle.periodStartDate);
+        const e = new Date(cycle.periodEndDate);
+        setStartDate(s);
+        setEndDate(e);
+        const dayCount = differenceInDays(e, s) + 1;
+        const scores = [...(cycle.bleedingScores || [])];
+        while (scores.length < dayCount) scores.push(2);
+        setBleedingScores(scores.slice(0, dayCount));
+        setHasOvulationPeak(!!cycle.hasOvulationPeak);
+        setUnusualBleeding(!!cycle.unusualBleeding);
+      })
+      .catch((err) => console.error('Failed to load cycle for editing:', err));
+    return () => { cancelled = true; };
+  }, [editCycleId]);
 
   const getDaysCount = () => {
     if (!startDate || !endDate) return 0;
@@ -110,15 +138,19 @@ const PeriodLogging = () => {
     setLoadingText('Saving your cycle...');
     
     try {
-      // CALL 1: Log cycle
-      const logResponse = await menstrualService.logCycle({
+      const payload = {
         period_start_date: format(startDate, 'yyyy-MM-dd'),
         period_end_date: format(endDate, 'yyyy-MM-dd'),
         bleeding_scores: bleedingScores,
         has_ovulation_peak: hasOvulationPeak,
         unusual_bleeding: unusualBleeding,
-        rppg_ovulation_day: null,
-      });
+        rppg_ovulation_day: editingCycle?.rppgOvulationDay ?? null,
+      };
+
+      // CALL 1: Log or update the cycle
+      const logResponse = editingCycle
+        ? await menstrualService.updateCycle(editingCycle.id, payload)
+        : await menstrualService.logCycle(payload);
       
       setCriterionFlags(logResponse.data.criterion_flags);
       setTotalCyclesStored(logResponse.data.total_cycles_stored);
@@ -229,9 +261,11 @@ const PeriodLogging = () => {
       exit={{ opacity: 0, x: -20 }}
     >
       <h2 className="text-xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'var(--font-display)' }}>
-        Log Your Period
+        {editingCycle ? 'Edit Cycle' : 'Log Your Period'}
       </h2>
-      <p className="text-sm text-gray-500 mb-6">When did your period start and end?</p>
+      <p className="text-sm text-gray-500 mb-6">
+        {editingCycle ? 'Update your period details' : 'When did your period start and end?'}
+      </p>
 
       <div className="space-y-4">
         <div className="rounded-xl border border-gray-200 bg-white p-4">
@@ -494,7 +528,7 @@ const PeriodLogging = () => {
             className="flex-1 h-12 rounded-xl text-white font-semibold"
             style={{ backgroundColor: PRIMARY_PURPLE }}
           >
-            {saving ? 'Saving...' : 'Save & Get Predictions'}
+            {saving ? 'Saving...' : editingCycle ? 'Save Changes' : 'Save & Get Predictions'}
           </Button>
         </div>
       </motion.div>
@@ -708,12 +742,12 @@ const PeriodLogging = () => {
         <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6" style={{ backgroundColor: PRIMARY_PURPLE }}>
           <div className="flex items-center gap-3 mb-4">
             <button
-              onClick={() => step === 1 ? navigate('/dashboard') : setStep(s => (s - 1) as Step)}
+              onClick={() => step === 1 ? (editingCycle ? navigate('/cycle-history') : navigate('/dashboard')) : setStep(s => (s - 1) as Step)}
               className="text-white/80 hover:text-white"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h1 className="text-xl font-bold text-white font-[var(--font-display)]">Log Period</h1>
+            <h1 className="text-xl font-bold text-white font-[var(--font-display)]">{editingCycle ? 'Edit Cycle' : 'Log Period'}</h1>
           </div>
           <div className="flex items-center gap-2 text-white/70 text-sm ml-8">
             <span>Step {step} of 3</span>
