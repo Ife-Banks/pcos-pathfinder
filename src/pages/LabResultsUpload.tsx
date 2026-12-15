@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, FlaskConical, Upload, FileText, Check, AlertCircle } from "lucide-react";
+import { ArrowLeft, Upload, FileText, Check, AlertCircle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,14 +17,14 @@ interface Biomarker {
 }
 
 const BIOMARKERS: Biomarker[] = [
-  { key: "lh", label: "LH", unit: "mIU/mL", placeholder: "e.g. 8.2", category: "hormonal" },
-  { key: "fsh", label: "FSH", unit: "mIU/mL", placeholder: "e.g. 5.1", category: "hormonal" },
+  { key: "lh", label: "LH", unit: "IU/L", placeholder: "Enter value", category: "hormonal" },
+  { key: "fsh", label: "FSH", unit: "IU/L", placeholder: "Enter value", category: "hormonal" },
   { key: "amh", label: "AMH", unit: "ng/mL", placeholder: "e.g. 4.5", category: "hormonal" },
-  { key: "testosterone", label: "Testosterone", unit: "ng/dL", placeholder: "e.g. 45", category: "hormonal" },
+  { key: "testosterone", label: "Free Testosterone", unit: "pg/mL", placeholder: "Enter value", category: "hormonal" },
   { key: "dheas", label: "DHEAS", unit: "µg/dL", placeholder: "e.g. 280", category: "hormonal" },
   { key: "tsh", label: "TSH", unit: "mIU/L", placeholder: "e.g. 2.1", category: "hormonal" },
   { key: "fasting_insulin", label: "Fasting Insulin", unit: "µIU/mL", placeholder: "e.g. 12", category: "metabolic" },
-  { key: "glucose", label: "Glucose", unit: "mg/dL", placeholder: "e.g. 95", category: "metabolic" },
+  { key: "glucose", label: "Fasting Glucose", unit: "mg/dL", placeholder: "Enter value", category: "metabolic" },
   { key: "hba1c", label: "HbA1c", unit: "%", placeholder: "e.g. 5.4", category: "metabolic" },
 ];
 
@@ -32,7 +32,7 @@ const LabResultsUpload = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [values, setValues] = useState<Record<string, string>>({});
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<"manual" | "upload">("manual");
 
   const filledCount = Object.values(values).filter((v) => v.trim() !== "").length;
@@ -44,17 +44,22 @@ const LabResultsUpload = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && file.type === "application/pdf") {
-      setPdfFile(file);
-      toast({ title: "PDF attached", description: file.name });
-    } else if (file) {
-      toast({ title: "Invalid file", description: "Please upload a PDF.", variant: "destructive" });
+    if (!file) return;
+    const validTypes = ["application/pdf", "image/jpeg", "image/png"];
+    if (validTypes.includes(file.type)) {
+      setUploadFile(file);
+    } else {
+      e.target.value = "";
+      toast({ title: "Unsupported file", description: "Choose a PDF, JPG, or PNG image.", variant: "destructive" });
     }
   };
 
   const handleSubmit = () => {
-    toast({ title: "Lab results saved", description: `${filledCount} biomarkers recorded.` });
-    navigate("/clinical-status");
+    toast({
+      title: "Lab results aren’t connected yet",
+      description: "Your entries have not been saved. Connect the lab-results service to enable secure saving and document extraction.",
+      variant: "destructive",
+    });
   };
 
   const hormonalMarkers = BIOMARKERS.filter((b) => b.category === "hormonal");
@@ -67,7 +72,7 @@ const LabResultsUpload = () => {
           <ArrowLeft className="w-5 h-5 text-foreground" />
         </button>
         <div className="flex-1">
-          <h1 className="font-display text-lg font-bold text-foreground">Lab Results</h1>
+          <h1 className="font-display text-lg font-bold text-foreground">Add Lab Results</h1>
           <p className="text-xs text-muted-foreground">{filledCount}/9 biomarkers entered</p>
         </div>
         <FlaskConical className="w-5 h-5 text-primary" />
@@ -75,18 +80,18 @@ const LabResultsUpload = () => {
 
       <div className="p-4 space-y-4 pb-28">
         {/* Tab Switcher */}
-        <div className="flex gap-2 bg-secondary rounded-xl p-1">
+        <div className="sticky top-[57px] z-[9] -mx-4 flex border-b border-border bg-background">
           {(["manual", "upload"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-2.5 rounded-lg text-sm font-semibold font-display transition-all ${
+              className={`relative flex-1 py-4 text-sm font-semibold font-display transition-colors ${
                 activeTab === tab
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground"
+                  ? "text-primary after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-1/2 after:-translate-x-1/2 after:rounded-t-full after:bg-primary"
+                  : "text-foreground"
               }`}
             >
-              {tab === "manual" ? "Manual Entry" : "PDF Upload"}
+              {tab === "manual" ? "Manual Entry" : "Upload document"}
             </button>
           ))}
         </div>
@@ -98,33 +103,31 @@ const LabResultsUpload = () => {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              className="space-y-4"
+              className="space-y-5 pt-5"
             >
               {/* Hormonal */}
               <div>
                 <h2 className="font-display font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wider">
                   Hormonal Panel
                 </h2>
-                <div className="space-y-2.5">
+                <div className="space-y-5">
                   {hormonalMarkers.map((bm) => (
-                    <Card key={bm.key} className="border-border shadow-none">
-                      <CardContent className="p-3 flex items-center gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-display font-semibold text-sm text-foreground">{bm.label}</p>
-                          <p className="text-xs text-muted-foreground">{bm.unit}</p>
-                        </div>
+                    <div key={bm.key} className="space-y-2">
+                      <label htmlFor={`lab-${bm.key}`} className="font-display font-semibold text-sm text-foreground">{bm.label} ({bm.unit})</label>
+                      <div className="relative">
                         <Input
+                          id={`lab-${bm.key}`}
                           inputMode="decimal"
                           placeholder={bm.placeholder}
                           value={values[bm.key] || ""}
                           onChange={(e) => handleChange(bm.key, e.target.value)}
-                          className="w-28 text-right h-9 text-sm"
+                          className="h-12 rounded-xl border-2 border-border bg-card px-4 text-base"
                         />
                         {values[bm.key]?.trim() && (
-                          <Check className="w-4 h-4 text-accent shrink-0" />
+                          <Check className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
                         )}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -134,26 +137,24 @@ const LabResultsUpload = () => {
                 <h2 className="font-display font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wider">
                   Metabolic Panel
                 </h2>
-                <div className="space-y-2.5">
+                <div className="space-y-5">
                   {metabolicMarkers.map((bm) => (
-                    <Card key={bm.key} className="border-border shadow-none">
-                      <CardContent className="p-3 flex items-center gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-display font-semibold text-sm text-foreground">{bm.label}</p>
-                          <p className="text-xs text-muted-foreground">{bm.unit}</p>
-                        </div>
+                    <div key={bm.key} className="space-y-2">
+                      <label htmlFor={`lab-${bm.key}`} className="font-display font-semibold text-sm text-foreground">{bm.label} ({bm.unit})</label>
+                      <div className="relative">
                         <Input
+                          id={`lab-${bm.key}`}
                           inputMode="decimal"
                           placeholder={bm.placeholder}
                           value={values[bm.key] || ""}
                           onChange={(e) => handleChange(bm.key, e.target.value)}
-                          className="w-28 text-right h-9 text-sm"
+                          className="h-12 rounded-xl border-2 border-border bg-card px-4 text-base"
                         />
                         {values[bm.key]?.trim() && (
-                          <Check className="w-4 h-4 text-accent shrink-0" />
+                          <Check className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
                         )}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -166,40 +167,40 @@ const LabResultsUpload = () => {
               exit={{ opacity: 0, x: -20 }}
               className="space-y-4"
             >
-              <Card className="border-dashed border-2 border-primary/30 bg-primary/5">
+              <Card className="mt-8 border-2 border-primary/30 bg-card">
                 <CardContent className="p-8 flex flex-col items-center text-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center">
-                    <Upload className="w-6 h-6 text-primary-foreground" />
+                  <div className="w-14 h-14 flex items-center justify-center text-primary">
+                    <Upload className="w-10 h-10" />
                   </div>
                   <div>
-                    <p className="font-display font-bold text-foreground">Upload Lab Report PDF</p>
+                    <p className="font-display font-bold text-foreground">Tap to upload PDF, JPG, or PNG</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      We'll extract biomarker values automatically
+                      Add a clear image or PDF of your lab report
                     </p>
                   </div>
                   <label className="cursor-pointer">
                     <input
                       type="file"
-                      accept=".pdf"
+                      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                       className="hidden"
                       onChange={handleFileChange}
                     />
                     <Button variant="outline-clinical" size="sm" asChild>
-                      <span>Choose File</span>
+                      <span>Select document</span>
                     </Button>
                   </label>
                 </CardContent>
               </Card>
 
-              {pdfFile && (
+              {uploadFile && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   <Card className="border-accent/30 bg-accent/5">
                     <CardContent className="p-4 flex items-center gap-3">
                       <FileText className="w-5 h-5 text-accent" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{pdfFile.name}</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{uploadFile.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {(pdfFile.size / 1024).toFixed(0)} KB
+                          {(uploadFile.size / 1024).toFixed(0)} KB
                         </p>
                       </div>
                       <Badge className="bg-accent/10 text-accent border-0">Ready</Badge>
@@ -209,9 +210,9 @@ const LabResultsUpload = () => {
               )}
 
               <div className="bg-secondary/50 rounded-xl p-4 flex gap-3">
-                <AlertCircle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Supported formats: PDF lab reports from major diagnostic labs. Values will be extracted and you can review before saving.
+                  Document extraction and secure saving are not available yet. Selecting a file here does not upload or store it.
                 </p>
               </div>
             </motion.div>
@@ -226,9 +227,9 @@ const LabResultsUpload = () => {
           size="lg"
           className="w-full"
           onClick={handleSubmit}
-          disabled={filledCount === 0 && !pdfFile}
+          disabled={activeTab === "manual" ? filledCount === 0 : !uploadFile}
         >
-          {pdfFile ? "Upload & Extract" : `Save ${filledCount} Result${filledCount !== 1 ? "s" : ""}`}
+          {activeTab === "upload" ? "Review document" : `Save ${filledCount} Result${filledCount !== 1 ? "s" : ""}`}
         </Button>
       </div>
     </div>
