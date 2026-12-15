@@ -915,6 +915,50 @@ that don't exist yet server-side.
   `/predictions/` (with an `s`), e.g. `GET /predictions/pcos/`.
 - `POST /reports/generate/` — no reports endpoint exists.
 
+### Subscription enforcement (HTTP 402)
+
+The API enforces subscriptions **server-side** for `role='patient'` users.
+Once a patient's trial/paid period ends, every `/api/v1/` endpoint returns
+**402 Payment Required** except this allow-list (profile & account
+management stays reachable so users can upgrade or export data):
+
+- `/api/v1/auth/*` — login, register, me, token refresh
+- `/api/v1/subscriptions/*` — status, start-trial, initiate, verify
+- `/api/v1/onboarding/*` — profile read/update, onboarding steps
+- `/api/v1/settings/*` — devices, privacy, data export
+- `/api/v1/notifications/*`
+- `/api/v1/centers/*` — facility directory
+- `/api/v1/health/*`
+- `/api/v1/direct/register|status|hospitals|emergency-hospitals|complete/`
+  (note: `/direct/lab-results/` and `/direct/lab-documents/` **are** gated)
+
+Everything else — `dashboard/`, `mood/`, `menstrual/`, `rppg*/`,
+`checkin/`, `predictions/`, `tips/`, `chat/`, `direct/lab-*` — is gated.
+
+**402 response body:**
+
+```json
+{
+  "status": "error",
+  "message": "Your subscription is inactive. Renew your plan to continue using this feature.",
+  "data": {
+    "code": "subscription_inactive",
+    "plan": "trial",
+    "subscription_status": "active",
+    "is_trial": true,
+    "days_remaining": 0,
+    "subscription_status_url": "/api/v1/subscriptions/status/",
+    "initiate_payment_url": "/api/v1/subscriptions/initiate/"
+  }
+}
+```
+
+**Client handling:** intercept 402 globally → show the upgrade/paywall
+screen → route through `POST /subscriptions/initiate/` → `verify/` →
+refresh `GET /subscriptions/status/`. Staff/clinician accounts are never
+gated. Patients with no subscription row get an auto-provisioned activated
+trial on their first request.
+
 ### Behavioral notes
 
 - **`POST /mood/log/complete`** expects the combined payload
