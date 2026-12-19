@@ -9,6 +9,8 @@ import {
   Settings,
   LogOut,
   Stethoscope,
+  ClipboardList,
+  UserPlus,
   FileText,
   Pill
 } from 'lucide-react';
@@ -27,6 +29,9 @@ const ClinicLayout = () => {
     { label: 'Consultation', icon: FileText, path: '/clinic/consultation', key: 'consultation' },
     { label: 'Prescriptions', icon: Pill, path: '/clinic/prescriptions', key: 'prescriptions' },
     { label: 'Analytics', icon: BarChart2, path: '/clinic/analytics', key: 'analytics' },
+    { label: 'Staff', icon: Users, path: '/clinic/staff', key: 'staff' },
+    { label: 'Clinicians', icon: Stethoscope, path: '/clinic/clinicians', key: 'clinicians' },
+    { label: 'Records', icon: ClipboardList, path: '/clinic/records', key: 'records' },
     { label: 'Settings', icon: Settings, path: '/clinic/profile', key: 'settings' },
   ];
 

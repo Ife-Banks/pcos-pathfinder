@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   Clock,
   Smartphone,
+  Stethoscope,
+  MoonStar,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -231,6 +233,7 @@ const NotificationSettingsScreen = () => {
                   {[
                     { key: 'period_alerts_enabled' as const, icon: Activity, iconBg: 'bg-pink-100', iconColor: 'text-pink-600', title: 'Period Alerts', desc: 'Reminders when your period is approaching' },
                     { key: 'risk_score_updates_enabled' as const, icon: AlertTriangle, iconBg: 'bg-orange-100', iconColor: 'text-orange-600', title: 'Risk Score Updates', desc: 'Notifications when your risk score changes' },
+                    { key: 'clinician_updates_enabled' as const, icon: Stethoscope, iconBg: 'bg-emerald-100', iconColor: 'text-emerald-600', title: 'Clinician Updates', desc: 'Notify me when a clinician updates my case' },
                     { key: 'wearable_sync_reminders' as const, icon: Clock, iconBg: 'bg-blue-100', iconColor: 'text-blue-600', title: 'Wearable Sync Reminders', desc: 'Alert if your device hasn\'t synced in 48 hours' },
                     { key: 'subscription_expiry_reminders' as const, icon: Bell, iconBg: 'bg-amber-100', iconColor: 'text-amber-600', title: 'Subscription Reminders', desc: 'Alerts before your subscription expires' },
                   ].map((item) => (
@@ -251,6 +254,70 @@ const NotificationSettingsScreen = () => {
                       />
                     </div>
                   ))}
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Quiet Hours
+              </h3>
+              <Card className="border border-gray-200">
+                <CardContent className="p-0 divide-y divide-gray-100">
+                  <div className="flex items-center gap-4 p-4">
+                    <div className="h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
+                      <MoonStar className="h-5 w-5 text-indigo-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display font-semibold text-gray-900 text-sm">Quiet Hours</p>
+                      <p className="text-xs text-gray-500">Mute reminders during the selected time window</p>
+                    </div>
+                    <Switch
+                      checked={prefs?.quiet_hours_enabled ?? false}
+                      onCheckedChange={(v) => {
+                        if (!prefs) return;
+                        setPrefs({ ...prefs, quiet_hours_enabled: v });
+                      }}
+                    />
+                  </div>
+                  {prefs?.quiet_hours_enabled && (
+                    <>
+                      <div className="flex items-center gap-4 p-4">
+                        <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                          <Clock className="h-5 w-5 text-gray-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-display font-semibold text-gray-900 text-sm">From</p>
+                        </div>
+                        <input
+                          type="time"
+                          value={prefs?.quiet_hours_from ?? '22:00'}
+                          onChange={(e) => {
+                            if (!prefs) return;
+                            setPrefs({ ...prefs, quiet_hours_from: e.target.value });
+                          }}
+                          className="text-sm border border-gray-200 rounded-lg px-2 py-1 text-gray-700"
+                        />
+                      </div>
+                      <div className="flex items-center gap-4 p-4">
+                        <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                          <Clock className="h-5 w-5 text-gray-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-display font-semibold text-gray-900 text-sm">To</p>
+                        </div>
+                        <input
+                          type="time"
+                          value={prefs?.quiet_hours_to ?? '07:00'}
+                          onChange={(e) => {
+                            if (!prefs) return;
+                            setPrefs({ ...prefs, quiet_hours_to: e.target.value });
+                          }}
+                          className="text-sm border border-gray-200 rounded-lg px-2 py-1 text-gray-700"
+                        />
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>

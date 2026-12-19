@@ -133,7 +133,7 @@ interface LogCyclePayload {
   bleeding_scores: number[];
   has_ovulation_peak: boolean;
   unusual_bleeding: boolean;
-  rppg_ovulation_day: null;
+  rppg_ovulation_day: number | null;
 }
 
 export interface FeatureInfo {
@@ -221,6 +221,20 @@ export const menstrualService = {
 
   getCycleHistory: async (): Promise<HistoryResponse> => {
     const res = await apiClient.get(`${BASE}/history`);
+    const body = res.data;
+    ensureSuccess(body);
+    return body;
+  },
+
+  updateCycle: async (cycleId: string, payload: LogCyclePayload): Promise<LogCycleResponse> => {
+    const res = await apiClient.put(`${BASE}/cycles/${cycleId}`, payload);
+    const body = res.data;
+    ensureSuccess(body);
+    return body;
+  },
+
+  deleteCycle: async (cycleId: string): Promise<{ success: boolean; status: number; message: string; data: { deleted: boolean; total_cycles_stored: number } }> => {
+    const res = await apiClient.delete(`${BASE}/cycles/${cycleId}`);
     const body = res.data;
     ensureSuccess(body);
     return body;
