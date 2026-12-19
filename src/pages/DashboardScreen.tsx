@@ -578,6 +578,9 @@ const DashboardScreen = () => {
 
   const morningComplete = todayData?.morning_status === 'complete';
   const eveningComplete = todayData?.evening_status === 'complete';
+  const localMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const morningWindowOpen = localMinutes >= 5 * 60 && localMinutes < 12 * 60;
+  const eveningWindowOpen = localMinutes >= 12 * 60;
   const bothComplete = morningComplete && eveningComplete;
   const missedYesterday = todayData?.missed_yesterday ?? [];
   const hasMissedYesterday = missedYesterday.length > 0;
@@ -601,9 +604,9 @@ const DashboardScreen = () => {
     });
   } else {
     quickActions.push({
-      icon: Sun, title: "Morning Check-In", subtitle: getMorningSubtitle(),
+      icon: Sun, title: "Morning Check-In", subtitle: morningWindowOpen ? getMorningSubtitle() : "Opens 5:00 AM · closes 12:00 PM",
       route: "/checkin/morning", gradient: "gradient-primary",
-      urgent: true, dotColor: todayData?.morning_status === 'in_progress' ? '#F59E0B' : '#F59E0B',
+      urgent: morningWindowOpen, dotColor: '#F59E0B', locked: !morningWindowOpen,
     });
   }
 
@@ -615,9 +618,9 @@ const DashboardScreen = () => {
     });
   } else {
     quickActions.push({
-      icon: Moon, title: "Evening Check-In", subtitle: getEveningSubtitle(),
+      icon: Moon, title: "Evening Check-In", subtitle: eveningWindowOpen ? getEveningSubtitle() : "Opens 12:00 PM · closes 11:59 PM",
       route: "/checkin/evening", gradient: "bg-teal-500",
-      urgent: true, dotColor: TEAL_PRIMARY,
+      urgent: eveningWindowOpen, dotColor: TEAL_PRIMARY, locked: !eveningWindowOpen,
     });
   }
 
@@ -1288,7 +1291,7 @@ const DashboardScreen = () => {
                 transition={{ delay: 0.4 + i * 0.08 }}
                 onClick={() => {
                   if (action.locked) {
-                    toast({ title: "Evening check-in opens at 12:00 PM" });
+                    toast({ title: action.route.includes('morning') ? "Morning check-in is open from 5:00 AM to 12:00 PM" : "Evening check-in is open from 12:00 PM to 11:59 PM" });
                     return;
                   }
                   navigate(action.route);
