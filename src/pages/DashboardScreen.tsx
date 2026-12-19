@@ -425,7 +425,6 @@ const DashboardScreen = () => {
   const currentWeek = getCurrentWeekKey();
 
   const mfgComplete = isToolCompleteThisWeek('mfg');
-  const phq4Complete = isToolCompleteThisWeek('phq4');
 
   const dailyToolsComplete = isToolCompleteToday('phq4') && isToolCompleteToday('sleep');
   const dailyContinuousComplete = isToolCompleteToday('affect') && isToolCompleteToday('focus');
@@ -524,14 +523,6 @@ const DashboardScreen = () => {
       console.warn('Failed to load mfg data:', err);
     }
   }, []);
-
-  const getWeeklyToolsSubtitle = () => {
-    if (mfgComplete && phq4Complete) return "All tools complete this week ✓";
-    const pending = [];
-    if (!mfgComplete) pending.push('mFG');
-    if (!phq4Complete) pending.push('PHQ-4');
-    return `${pending.join(' & ')} due`;
-  };
 
   const getMfgSubtitle = () => {
     if (mfgData?.total_score !== undefined) {
@@ -663,8 +654,7 @@ const DashboardScreen = () => {
     },
     { icon: Activity, title: "Measure rPPG HRV", subtitle: "rPPG Passive Sensing (Capture Raw rPPG Signals – More than 18 physiological metrics)", route: "/rppg-passive", gradient: "bg-emerald-500", urgent: false },
     { icon: Camera, title: "Measure HRV", subtitle: "Capture heart rate variability", route: "/rppg-capture", gradient: "bg-blue-500", urgent: false },
-    { icon: BarChart3, title: "Risk Trends", subtitle: "View your history", route: "/risk-trend", gradient: "gradient-clinical", urgent: false },
-    { icon: ClipboardCheck, title: "Weekly Tools", subtitle: getWeeklyToolsSubtitle(), route: "/weekly-tools", gradient: "gradient-primary", urgent: !mfgComplete || !phq4Complete }
+    { icon: BarChart3, title: "Risk Trends", subtitle: "View your history", route: "/risk-trend", gradient: "gradient-clinical", urgent: false }
   );
 
   const riskTier = prediction ? getRiskTier(prediction.risk_score) : null;
