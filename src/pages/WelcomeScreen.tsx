@@ -1881,7 +1881,7 @@ const WelcomeScreen = () => {
                 playsInline
                 controls={videoPlaying}
                 preload="metadata"
-                className="w-full h-72 sm:h-96 md:h-[440px] object-cover"
+                className="w-full h-full object-contain bg-light-inverse-surface"
                 onPlay={() => setVideoPlaying(true)}
                 onPause={() => setVideoPlaying(false)}
                 onEnded={() => setVideoPlaying(false)}
