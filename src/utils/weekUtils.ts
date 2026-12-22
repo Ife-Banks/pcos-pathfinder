@@ -55,6 +55,25 @@ export function getTodayDateString(): string {
   return new Date().toISOString().split('T')[0];
 }
 
+/// Device-local YYYY-MM-DD. Mood logs are day-only stamps written with the
+/// submitter's local date (mobile sends local `log_date`), so "today" must
+/// be checked against BOTH UTC and local dates or users near midnight see
+/// a mismatch.
+export function getLocalDateString(): string {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${mm}-${dd}`;
+}
+
+/// True when a mood-history log belongs to today (UTC or local date).
+export function moodLogIsToday(log: any): boolean {
+  const d = log?.logDate ?? log?.log_date;
+  if (typeof d !== 'string') return false;
+  const day = d.slice(0, 10);
+  return day === getTodayDateString() || day === getLocalDateString();
+}
+
 export function markToolCompleteToday(
   tool: 'phq4' | 'affect' | 'focus' | 'sleep'
 ): void {

@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Smile, Lightbulb, ChevronRight, Check, Clock, Timer, Grid3x3 } from "lucide-react";
 import apiClient from "@/services/apiClient";
-import { isToolCompleteToday, markToolCompleteToday, canLogNow, getTimeUntilNextLog, formatTimeRemaining, TOOL_FREQUENCIES, recordToolLog } from "@/utils/weekUtils";
+import { isToolCompleteToday, markToolCompleteToday, canLogNow, getTimeUntilNextLog, formatTimeRemaining, TOOL_FREQUENCIES, recordToolLog, moodLogIsToday } from "@/utils/weekUtils";
 
 interface TodayStatus {
   affect_completed?: boolean;
@@ -33,14 +33,10 @@ const DailyContinuousScreen = () => {
   const [tick, setTick] = useState(0);
 
   const loadStatus = useCallback(async () => {
-    const today = new Date().toISOString().split('T')[0];
-
     try {
       const res = await apiClient.get('/mood/history');
       const logs: any[] = res?.data?.data?.logs ?? [];
-      const todayLog = logs.find((l: any) =>
-        typeof l.logDate === 'string' && l.logDate.startsWith(today)
-      ) ?? null;
+      const todayLog = logs.find(moodLogIsToday) ?? null;
 
       const affectDone = todayLog?.affectValence != null;
       const focusDone = todayLog?.cognitiveLoadScore != null;

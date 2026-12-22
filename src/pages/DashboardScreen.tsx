@@ -17,7 +17,7 @@ import { dashboardService, UserProfile, PredictionData } from "@/services/dashbo
 import { checkinService } from "@/services/checkinService";
 import { menstrualService, CriterionFlags } from "@/services/menstrualService";
 import { apiClient } from "@/services/apiClient";
-import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday } from "@/utils/weekUtils";
+import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, moodLogIsToday } from "@/utils/weekUtils";
 import { getHrvLabel, getFatigueLabel, getMoodLabel, getRiskSeverityLabel } from "@/utils/dashboardHelpers";
 import { useDashboardData } from "@/hooks/useDashboardQueries";
 import logo from "@/assets/logo.png";
@@ -428,9 +428,6 @@ const DashboardScreen = () => {
 
   const mfgComplete = isToolCompleteThisWeek('mfg');
 
-  const dailyToolsComplete = isToolCompleteToday('phq4') && isToolCompleteToday('sleep');
-  const dailyContinuousComplete = isToolCompleteToday('affect') && isToolCompleteToday('focus');
-
   // Extract data from queries
   const prediction = predictionsQuery.data?.data || null;
   const profile = profileQuery.data?.data || null;
@@ -448,9 +445,33 @@ const DashboardScreen = () => {
   // Mood carry-forward (parity with mobile): when today has no mood log,
   // the cards keep showing the most recent logged day's scores.
   const moodLogs: any[] = moodHistoryQuery.data ?? [];
-  const todayIso = new Date().toISOString().slice(0, 10);
+
+  // Cross-device completion: mobile writes affect/focus/phq4/sleep into the
+  // shared MoodDailyLog, so the server log is authoritative — localStorage
+  // flags alone would show "due" forever for check-ins done on another
+  // device (or another browser).
+  const todayMoodLog = moodLogs.find(moodLogIsToday) ?? null;
+  const serverAffectDone =
+    todayMoodLog?.affectValence != null || todayMoodLog?.affect_valence != null;
+  const serverFocusDone =
+    todayMoodLog?.cognitiveLoadScore != null || todayMoodLog?.cognitive_load_score != null;
+  const serverPhq4Done =
+    todayMoodLog?.phq4Total != null || todayMoodLog?.phq4_total != null ||
+    todayMoodLog?.phq4Item1 != null || todayMoodLog?.phq4_item1 != null;
+  const serverSleepDone =
+    todayMoodLog?.sleepQuality != null || todayMoodLog?.sleep_quality != null ||
+    todayMoodLog?.sleepSatisfaction != null || todayMoodLog?.sleep_satisfaction != null ||
+    todayMoodLog?.hoursSlept != null || todayMoodLog?.hours_slept != null;
+
+  const dailyToolsComplete =
+    (isToolCompleteToday('phq4') || serverPhq4Done) &&
+    (isToolCompleteToday('sleep') || serverSleepDone);
+  const dailyContinuousComplete =
+    (isToolCompleteToday('affect') || serverAffectDone) &&
+    (isToolCompleteToday('focus') || serverFocusDone);
+
   const moodFallback =
-    moodLogs.find((l: any) => typeof l.logDate === 'string' && l.logDate.startsWith(todayIso)) ??
+    moodLogs.find(moodLogIsToday) ??
     moodLogs[0] ??
     null;
   const moodFallbackValence =
@@ -605,7 +626,7 @@ const DashboardScreen = () => {
     ? `Cycle Length ${Math.round(menstrualSummary.mean_cycle_len)} days · CLV ${menstrualSummary.CLV ?? '—'} · ${getCycleStatus(menstrualSummary)}`
     : "Log your cycle";
 
-  const riskScoreTitle = isMale ? "Metabolic Hypogonadism (MAMH)" : "Polyendocrine Metabolic Ovarian Syndrome (PMOS) Score";
+  const riskScoreTitle = isMale ? "Metabolic-Associated Male Hypogonadism (MAMH)" : "Polyendocrine Metabolic Ovarian Syndrome (PMOS) Score";
 
   const morningComplete = todayData?.morning_status === 'complete';
   const eveningComplete = todayData?.evening_status === 'complete';

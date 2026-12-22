@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Brain, ChevronRight, Check, Clock, Moon } from "lucide-react";
 import apiClient from "@/services/apiClient";
-import { isToolCompleteToday, markToolCompleteToday } from "@/utils/weekUtils";
+import { isToolCompleteToday, markToolCompleteToday, moodLogIsToday } from "@/utils/weekUtils";
 
 interface TodayStatus {
   phq4_completed?: boolean;
@@ -29,14 +29,10 @@ const DailyToolsScreen = () => {
   const [todayStatus, setTodayStatus] = useState<TodayStatus>({});
 
   const loadDailyStatus = useCallback(async () => {
-    const today = new Date().toISOString().split('T')[0];
-
     try {
       const res = await apiClient.get('/mood/history');
       const logs: any[] = res?.data?.data?.logs ?? [];
-      const todayLog = logs.find((l: any) =>
-        typeof l.logDate === 'string' && l.logDate.startsWith(today)
-      ) ?? null;
+      const todayLog = logs.find(moodLogIsToday) ?? null;
 
       const phq4Done = todayLog?.phq4Item1 != null;
       const sleepDone = todayLog?.sleepSatisfaction != null;
