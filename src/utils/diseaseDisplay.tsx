@@ -36,7 +36,7 @@ export const expandAbbreviation = (key: string, isMale = false): string => {
     'Mental_Wellness': 'Mental Wellness',
     'Mood_Score': 'Mood Check',
     'PCOS': 'PCOS',
-    'MAMH': 'Metabolic Hypogonadism',
+    'MAMH': 'Metabolic-Associated Male Hypogonadism',
     'Hypogonadism': 'Functional Hypogonadism',
     'SexualDysfunction': 'Sexual Dysfunction',
     'ProstateCancer': 'Prostate Condition Risk',

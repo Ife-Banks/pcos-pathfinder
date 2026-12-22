@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { dashboardService, UserProfile, PredictionData } from '@/services/dashboardService';
 import { checkinService } from '@/services/checkinService';
 import { menstrualService } from '@/services/menstrualService';
+import { syncServerToolLogs } from '@/utils/weekUtils';
 
 export const useUserProfile = () => {
   return useQuery({
@@ -56,6 +57,23 @@ export const useMoodHistory = () => {
   });
 };
 
+// Pulls the server's per-tool last-log timestamps into the localStorage
+// cooldown store so affect/focus timers stay in sync across devices.
+export const useToolLogSync = () => {
+  return useQuery({
+    queryKey: ['mood-tool-logs'],
+    queryFn: async () => {
+      const { apiClient } = await import('@/services/apiClient');
+      const res = await apiClient.get('/mood/tool-logs');
+      const tools = (res.data?.data?.tools ?? {}) as Record<string, unknown>;
+      syncServerToolLogs(tools);
+      return tools;
+    },
+    staleTime: 60 * 1000, // 1 minute
+    gcTime: 5 * 60 * 1000,
+  });
+};
+
 export const useLatestMoodPredictions = () => {
   return useQuery({
     queryKey: ['mood-predictions-latest'],
@@ -106,6 +124,7 @@ export const useDashboardData = () => {
   const todaySummaryQuery = useTodaySummary();
   const moodHistoryQuery = useMoodHistory();
   const moodPredictionsQuery = useLatestMoodPredictions();
+  useToolLogSync();
   // Removed menstrualHistoryQuery - not used on dashboard, saves 7.8KB request
 
   // Get session ID for morning check-in

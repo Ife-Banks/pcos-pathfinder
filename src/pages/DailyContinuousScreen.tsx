@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Smile, Lightbulb, ChevronRight, Check, Clock, Timer, Grid3x3 } from "lucide-react";
 import apiClient from "@/services/apiClient";
-import { isToolCompleteToday, markToolCompleteToday, canLogNow, getTimeUntilNextLog, formatTimeRemaining, TOOL_FREQUENCIES, recordToolLog, moodLogIsToday } from "@/utils/weekUtils";
+import { isToolCompleteToday, markToolCompleteToday, canLogNow, getTimeUntilNextLog, formatTimeRemaining, TOOL_FREQUENCIES, recordToolLog, moodLogIsToday, syncServerToolLogs } from "@/utils/weekUtils";
 
 interface TodayStatus {
   affect_completed?: boolean;
@@ -43,6 +43,13 @@ const DailyContinuousScreen = () => {
 
       if (affectDone) markToolCompleteToday('affect');
       if (focusDone) markToolCompleteToday('focus');
+
+      // Pull server-side tool timestamps so cooldowns started on mobile or
+      // another browser are respected here too.
+      try {
+        const tl = await apiClient.get('/mood/tool-logs');
+        syncServerToolLogs(tl?.data?.data?.tools ?? {});
+      } catch (_) {}
 
       setTodayStatus({
         affect_completed: affectDone || isToolCompleteToday('affect'),

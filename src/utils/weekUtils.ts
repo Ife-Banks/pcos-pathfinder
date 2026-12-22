@@ -111,6 +111,23 @@ export function getTimeSinceLastLog(tool: 'affect' | 'focus'): number {
   return Date.now() - parseInt(stored);
 }
 
+/// Merge server-side last-log timestamps (GET /mood/tool-logs) into the
+/// local cooldown store. The server is authoritative — a check-in made on
+/// mobile or another browser must start the cooldown here too. Newest
+/// timestamp wins so an offline/local write is never clobbered.
+export function syncServerToolLogs(tools: Record<string, unknown>): void {
+  for (const [tool, iso] of Object.entries(tools)) {
+    if (typeof iso !== 'string') continue;
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) continue;
+    const key = `mshm_${tool}_last_log`;
+    const existing = parseInt(localStorage.getItem(key) ?? '', 10);
+    if (!existing || ms > existing) {
+      localStorage.setItem(key, String(ms));
+    }
+  }
+}
+
 export function canLogNow(tool: 'affect' | 'focus', intervalHours: number): boolean {
   const timeSinceLastLog = getTimeSinceLastLog(tool);
   const intervalMs = intervalHours * 60 * 60 * 1000;
