@@ -127,6 +127,13 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(__dirname, "./src"),
       },
     },
+    // Strip debug logging from production bundles — the app has ~90
+    // console.log/debug/info call sites (including ones that print
+    // prediction payloads and token-check objects) that shouldn't ship.
+    // console.error/warn are kept for genuine failure reporting.
+    esbuild: isProduction
+      ? { pure: ['console.log', 'console.debug', 'console.info', 'console.warn', 'console.trace'] }
+      : {},
     build: {
       rollupOptions: {
         output: {
