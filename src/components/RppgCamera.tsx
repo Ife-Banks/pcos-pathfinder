@@ -122,9 +122,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
 
   const greenBufferRef = useRef<number[]>([]);
   const timeBufferRef = useRef<number[]>([]);
-  const peakTimesRef = useRef<number[]>([]);
-  const lastPeakTimeRef = useRef<number | null>(null);
-  const adaptiveThresholdRef = useRef<number>(0);
+  const peakMapRef = useRef<Map<number, number>>(new Map());
 
   const finalMetricsRef = useRef<RppgSessionPayload | null>(null);
   const signalQualityRef = useRef(0);
@@ -191,9 +189,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       frameCountRef.current = 0;
       greenBufferRef.current = [];
       timeBufferRef.current = [];
-      peakTimesRef.current = [];
-      lastPeakTimeRef.current = null;
-      adaptiveThresholdRef.current = 0;
+      peakMapRef.current.clear();
       setLiveHeartRate(null);
       setLiveRMSSD(null);
       captureStartTimeRef.current = performance.now();
@@ -244,7 +240,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
           frameCountRef.current++;
 
           if (frameCountRef.current % 3 === 0) {
-            detectPeak(now, greenMean);
+            scanForPeaks();
           }
 
           if (frameCountRef.current % 30 === 0) {
@@ -332,34 +328,44 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
     return count > 0 ? sum / count : 128;
   }
 
-  function detectPeak(now: number, value: number) {
-    const buffer = greenBufferRef.current;
-    const n = buffer.length;
-    if (n < 10) return;
-    if (signalQualityRef.current < 25) return;
+  /**
+   * Scan the green-channel buffer for cardiac pulse peaks.
+   * A peak is a local maximum (±4 samples ≈ ±200ms at ~20Hz) sitting above
+   * mean + 0.5σ of the recent window, with a 300ms refractory period.
+   * Detected peak times accumulate in peakMapRef so peaks survive buffer
+   * truncation over the 60s capture.
+   */
+  function scanForPeaks() {
+    const buf = greenBufferRef.current;
+    const times = timeBufferRef.current;
+    const n = buf.length;
+    if (n < 40 || signalQualityRef.current < 25) return;
 
-    const recent = buffer.slice(-30);
-    const minVal = Math.min(...recent);
-    const maxVal = Math.max(...recent);
-    const range = maxVal - minVal;
-    if (range < 0.5) return;
+    const statWin = buf.slice(-Math.min(n, 80));
+    const m = mean(statWin);
+    const s = std(statWin);
+    if (s < 0.03) return;
+    const thresh = m + 0.5 * s;
 
-    // Compute prominence to filter noise peaks
-    const currentVal = buffer[n - 1];
-    const prominence = currentVal - minVal;
-    const prominenceThreshold = range * 0.3;
-    const hasProminence = prominence >= prominenceThreshold;
-
-    const normalized = (buffer[n - 1] - minVal) / range;
-    adaptiveThresholdRef.current = minVal + 0.7 * range;
-
-    if (hasProminence && normalized > 0.7 && buffer[n - 1] <= buffer[n - 2] && buffer[n - 2] > buffer[n - 3]) {
-      const lastPeak = lastPeakTimeRef.current;
-      const minRR = 300;
-      if (lastPeak === null || (now - lastPeak) >= minRR) {
-        peakTimesRef.current.push(now);
-        lastPeakTimeRef.current = now;
+    const w = 4;
+    const map = peakMapRef.current;
+    for (let i = w; i < n - w; i++) {
+      const v = buf[i];
+      if (v < thresh) continue;
+      let isMax = true;
+      for (let j = i - w; j <= i + w; j++) {
+        if (j !== i && buf[j] >= v) { isMax = false; break; }
       }
+      if (!isMax) continue;
+
+      const t = times[i];
+      const key = Math.round(t);
+      if (map.has(key)) continue;
+      let tooClose = false;
+      for (const pt of map.values()) {
+        if (Math.abs(pt - t) < 300) { tooClose = true; break; }
+      }
+      if (!tooClose) map.set(key, t);
     }
   }
 
@@ -409,7 +415,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   }
 
   function updateLiveMetrics() {
-    const peaks = peakTimesRef.current;
+    const peaks = Array.from(peakMapRef.current.values()).sort((a, b) => a - b);
     if (peaks.length < 3) return;
 
     const cleanPeaks = filterPeaks(peaks, 300);
@@ -435,7 +441,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   }
 
   function computeFinalMetrics() {
-    const peaks = peakTimesRef.current;
+    const peaks = Array.from(peakMapRef.current.values()).sort((a, b) => a - b);
     const cleanPeaks = filterPeaks(peaks, 300);
     const rrIntervals: number[] = [];
     for (let i = 0; i < cleanPeaks.length - 1; i++) {
