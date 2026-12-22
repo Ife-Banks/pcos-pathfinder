@@ -11,6 +11,7 @@ import { Loader2, Eye, EyeOff, Mail, Lock, Shield, ArrowLeft } from "lucide-reac
 import { useAuth } from "@/context/AuthContext";
 import { adminAPI } from "@/services/adminService";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const AdminLoginScreen = () => {
   const navigate = useNavigate();
@@ -36,21 +37,27 @@ const AdminLoginScreen = () => {
       const response = await adminAPI.login({ email: identifier, password });
       
       const responseData = response?.data || response;
+      const inner = responseData?.data || responseData;
       
-      if (responseData?.access && responseData?.refresh) {
+      if (inner?.access && inner?.refresh) {
+        const userData = inner.user || { email: identifier, is_staff: true, role: 'admin' };
+        const role = (userData.role || '').toLowerCase();
+        const isAdmin = role === 'admin' || userData.is_staff === true || userData.is_superuser === true;
+        if (!isAdmin) {
+          setError("This account doesn't have admin access. Please use the regular login.");
+          return;
+        }
         // Store tokens and user directly from login response
-        const userData = responseData.user || { email: identifier, is_staff: true, role: 'admin' };
-        localStorage.setItem('access_token', responseData.access);
-        localStorage.setItem('refresh_token', responseData.refresh);
+        localStorage.setItem('access_token', inner.access);
+        localStorage.setItem('refresh_token', inner.refresh);
         localStorage.setItem('user', JSON.stringify(userData));
-        await loginWithTokens(userData, responseData.access, responseData.refresh);
+        await loginWithTokens(userData, inner.access, inner.refresh);
         navigate("/system-admin/dashboard", { replace: true });
       } else {
-        setError("Invalid response from server");
+        setError("Invalid response from server. Please try again.");
       }
     } catch (err: any) {
-      const message = err.response?.data?.detail || err.message || "Login failed";
-      setError(message);
+      setError(getLoginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

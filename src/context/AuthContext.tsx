@@ -42,7 +42,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutes
+const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000; // 24 hours
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();

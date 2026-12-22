@@ -7,7 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { labResultService, type LabResultResponse } from "@/services/labResultService";
+import { LabInterpretationCard } from "@/components/LabInterpretationCard";
+import {
+  labResultService,
+  type LabContext,
+  type LabInterpretation,
+  type LabResultResponse,
+} from "@/services/labResultService";
 
 interface Biomarker {
   key: string;
@@ -29,6 +35,14 @@ const BIOMARKERS: Biomarker[] = [
   { key: "tsh", label: "TSH", unit: "mIU/L", placeholder: "Enter value", reference: "0.4–4.0" },
 ];
 
+const SYMPTOM_OPTIONS = [
+  { key: "acne", label: "Acne" },
+  { key: "hirsutism", label: "Excess hair growth" },
+  { key: "hair_loss", label: "Hair loss" },
+  { key: "weight_gain", label: "Weight gain" },
+  { key: "missed_periods", label: "Missed periods" },
+];
+
 const LabResultsUpload = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -39,6 +53,32 @@ const LabResultsUpload = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [savedResults, setSavedResults] = useState<LabResultResponse[]>([]);
   const [activeTab, setActiveTab] = useState<"manual" | "upload">("manual");
+  const [lastInterpretation, setLastInterpretation] = useState<LabInterpretation | null>(null);
+  const [expandedResultId, setExpandedResultId] = useState<string | null>(null);
+
+  // Optional per-test context — improves interpretation accuracy.
+  const [resultDate, setResultDate] = useState("");
+  const [cycleDay, setCycleDay] = useState("");
+  const [fasting, setFasting] = useState<"" | "yes" | "no">("");
+  const [pregnant, setPregnant] = useState<"" | "yes" | "no">("");
+  const [contraception, setContraception] = useState<"" | "yes" | "no">("");
+  const [metformin, setMetformin] = useState<"" | "yes" | "no">("");
+  const [symptoms, setSymptoms] = useState<string[]>([]);
+
+  const toggleSymptom = (key: string) =>
+    setSymptoms((prev) => (prev.includes(key) ? prev.filter((s) => s !== key) : [...prev, key]));
+
+  const buildContext = (): LabContext | undefined => {
+    const ctx: LabContext = {};
+    const day = parseInt(cycleDay, 10);
+    if (Number.isFinite(day) && day > 0) ctx.cycle_day = day;
+    if (fasting) ctx.fasting_confirmed = fasting === "yes";
+    if (pregnant) ctx.pregnant = pregnant === "yes";
+    if (contraception) ctx.hormonal_contraception = contraception === "yes";
+    if (metformin) ctx.metformin = metformin === "yes";
+    if (symptoms.length > 0) ctx.symptoms = symptoms;
+    return Object.keys(ctx).length > 0 ? ctx : undefined;
+  };
 
   const filledCount = Object.values(values).filter((v) => v.trim() !== "").length;
 
@@ -94,8 +134,14 @@ const LabResultsUpload = () => {
           .filter(([, value]) => value.trim() !== "")
           .map(([key, value]) => [key, Number(value)]),
       );
-      const saved = await labResultService.save({ values: numericValues, ...(documentId ? { document_id: documentId } : {}) });
+      const saved = await labResultService.save({
+        values: numericValues,
+        ...(resultDate ? { result_date: resultDate } : {}),
+        ...(documentId ? { document_id: documentId } : {}),
+        ...(buildContext() ? { context: buildContext() } : {}),
+      });
       setSavedResults((previous) => [saved, ...previous]);
+      setLastInterpretation(saved.interpretation ?? null);
       toast({ title: "Lab results saved", description: `${Object.keys(numericValues).length} result${Object.keys(numericValues).length === 1 ? "" : "s"} saved to your account.` });
       setValues({});
       setDocumentId(null);
@@ -166,9 +212,83 @@ const LabResultsUpload = () => {
                   </div>
                 ))}
               </div>
+              {/* Optional test context — improves interpretation accuracy */}
+              <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-4">
+                <div>
+                  <p className="font-display font-semibold text-sm text-foreground">About this test (optional)</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Helps the interpretation account for timing and medications.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground" htmlFor="lab-date">Test date</label>
+                    <Input id="lab-date" type="date" value={resultDate} max={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => setResultDate(e.target.value)}
+                      className="h-10 rounded-lg border-border bg-card text-sm" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground" htmlFor="lab-cycle-day">Cycle day</label>
+                    <Input id="lab-cycle-day" inputMode="numeric" placeholder="e.g. 3"
+                      value={cycleDay} onChange={(e) => { if (/^\d{0,2}$/.test(e.target.value)) setCycleDay(e.target.value); }}
+                      className="h-10 rounded-lg border-border bg-card text-sm" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {([
+                    ["Fasting sample", fasting, setFasting],
+                    ["Currently pregnant", pregnant, setPregnant],
+                    ["On hormonal contraception", contraception, setContraception],
+                    ["Taking metformin", metformin, setMetformin],
+                  ] as const).map(([label, val, setter]) => (
+                    <div key={label} className="space-y-1.5">
+                      <p className="text-xs font-medium text-foreground">{label}</p>
+                      <div className="flex rounded-lg border border-border overflow-hidden">
+                        {(["yes", "no"] as const).map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setter(val === opt ? "" : opt)}
+                            className={`flex-1 py-1.5 text-xs font-medium capitalize transition-colors ${
+                              val === opt ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-foreground">Symptoms (optional)</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SYMPTOM_OPTIONS.map((s) => (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => toggleSymptom(s.key)}
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                          symptoms.includes(s.key)
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-card text-muted-foreground hover:bg-secondary"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <p className="px-1 text-xs leading-relaxed text-muted-foreground">
                 Reference ranges can vary by laboratory and individual circumstances. Use the range printed on your report and discuss results with your clinician.
               </p>
+
+              {lastInterpretation && (
+                <LabInterpretationCard interpretation={lastInterpretation} />
+              )}
+
               {savedResults.length > 0 && (
                 <section className="space-y-3 pt-3" aria-label="Saved lab results">
                   <h2 className="font-display font-semibold text-sm text-foreground">Recently saved</h2>
@@ -184,6 +304,22 @@ const LabResultsUpload = () => {
                             return <p key={key} className="text-xs text-foreground">{marker?.label || key}: {value} {marker?.unit}</p>;
                           })}
                         </div>
+                        {result.interpretation && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedResultId(expandedResultId === result.id ? null : result.id)}
+                            className="mt-3 text-xs font-semibold text-primary hover:underline"
+                          >
+                            {expandedResultId === result.id
+                              ? "Hide interpretation"
+                              : `View interpretation (${result.interpretation.patterns.filter((p) => !p.suppressed).length} finding${result.interpretation.patterns.filter((p) => !p.suppressed).length === 1 ? "" : "s"})`}
+                          </button>
+                        )}
+                        {expandedResultId === result.id && result.interpretation && (
+                          <div className="mt-3">
+                            <LabInterpretationCard interpretation={result.interpretation} />
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   ))}

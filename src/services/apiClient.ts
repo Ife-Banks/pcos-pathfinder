@@ -52,6 +52,21 @@ apiClient.interceptors.response.use(
 
     const originalRequest = error.config;
 
+    // Subscription enforcement: the backend middleware returns 402 with
+    // data.code === 'subscription_inactive' for lapsed patient plans.
+    // Notify the app so it can refresh subscription state and show the
+    // upgrade prompt instead of surfacing a raw API error.
+    if (error.response?.status === 402) {
+      const body = error.response?.data;
+      const code = body?.data?.code ?? body?.code;
+      if (code === 'subscription_inactive') {
+        window.dispatchEvent(
+          new CustomEvent('subscription-inactive', { detail: body?.data ?? body })
+        );
+      }
+      return Promise.reject(error);
+    }
+
     // Skip 401 interceptor for login endpoints — let the caller handle auth errors
     if (originalRequest.url?.includes('/auth/login/')) {
       return Promise.reject(error);

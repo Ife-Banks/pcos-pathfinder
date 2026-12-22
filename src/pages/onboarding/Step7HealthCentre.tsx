@@ -248,6 +248,9 @@ const Step7HealthCentre = () => {
                   className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
                 >
                   <option value="">{loadingStates ? 'Loading states...' : 'Select your state'}</option>
+                  {formData.state && !states.some(s => s.state_name === formData.state) && (
+                    <option value={formData.state}>{formData.state} (saved)</option>
+                  )}
                   {states.map(s => <option key={s.state_id} value={s.state_name}>{s.state_name}</option>)}
                 </select>
               </div>
@@ -261,6 +264,9 @@ const Step7HealthCentre = () => {
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#2E8B57] focus:ring-0 bg-white text-base"
                   >
                     <option value="">All LGAs in {formData.state}</option>
+                    {formData.lga && !lgas.includes(formData.lga) && (
+                      <option value={formData.lga}>{formData.lga} (saved)</option>
+                    )}
                     {lgas.map(lga => <option key={lga} value={lga}>{lga}</option>)}
                   </select>
                 ) : (

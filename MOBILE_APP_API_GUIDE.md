@@ -903,7 +903,14 @@ that don't exist yet server-side.
 
 | App may call | Correct path | Notes |
 |---|---|---|
-| `POST /lab-results/upload/` | `POST /direct/lab-documents/` | Multipart upload (`file`, optional `document_type`). Returns a `LabDocument` with PDF text-extraction results. Then `POST /direct/lab-results/` (JSON) to save extracted/manual values. `/direct/lab-results/` GET lists saved results. |
+| `POST /lab-results/upload/` | `POST /direct/lab-documents/` | Multipart upload (`file`, optional `document_type`). Returns a `LabDocument` with PDF text-extraction results. Then `POST /direct/lab-results/` (JSON) to save extracted/manual values — body: `values` (map of the 9 biomarker keys), optional `result_date` (YYYY-MM-DD), optional `document_id`, optional `context` (see below). `/direct/lab-results/` GET lists saved results (most recent first). |
+
+**Lab interpretation (rule engine ≥ rules_version 1.0.0):** every `LabResult` response (GET list and POST create) now includes `context` (stored per-test context) and `interpretation` — a server-computed object. Clients MUST render its `disclaimer`, `critical_alerts`, `patterns`, `context_notes`, and `suggested_tests` verbatim; do not re-implement thresholds client-side.
+
+`context` request fields (all optional, unknown keys rejected):
+`cycle_day` (int 1–45), `fasting_confirmed`, `pregnant`, `hormonal_contraception`, `metformin`, `cycle_irregular` (bools), `other_medication` (string ≤200), `symptoms` (list ⊆ `acne, hirsutism, hair_loss, weight_gain, missed_periods`). The server auto-fills age/gender/BMI/cycle regularity/last-period-derived cycle day from the onboarding profile when not supplied.
+
+`interpretation` shape: `{ rules_version, disclaimer, test_date, context, parameters{key:{label,value,unit,reference,flag,flag_meaning}}, derived{lh_fsh_ratio,homa_ir:{value,flag}}, critical_alerts[{severity,parameter,message}], patterns[{id(R1–R10),name,confidence,message,reason,missing_inputs,next_steps,suppressed,suppression_note}], pcos_pattern{score,tier,message}|null, context_notes[], suggested_tests[] }`. `confidence` ∈ `strong_signal | likely | possible`. Interpretation is computed live on read — rule updates apply to historical results.
 | `GET /devices/` | `GET /settings/devices/` | List connected wearables. `POST /settings/devices/` to connect, `GET/PATCH/DELETE /settings/devices/<id>/`, `POST /settings/devices/<id>/sync/`. |
 | Privacy export | `POST /settings/privacy/export/` | ⚠️ Currently a stub — returns "queued" but no export is generated yet. Don't surface a working "download" promise to users. |
 | `POST /checkin/hair-pattern/` | same | Exists and works. `/checkin/mfg/` is a legacy alias — prefer `hair-pattern`. |

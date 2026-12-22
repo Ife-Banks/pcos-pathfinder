@@ -142,35 +142,12 @@ export interface SHAPFeaturesResponse {
   };
 }
 
-export interface ReferralRecommendation {
-  urgency: 'Urgent' | 'Priority' | 'Routine';
-  risk_score: number;
-  risk_tier: string;
-  recommendation_timeframe: string;
-  recommended_specialist: string;
-  specialist_reason: string;
-  key_clinical_findings: Array<{
-    label: string;
-    value: string;
-    status: string;
-  }>;
-  recommended_evaluations: string[];
-  nearby_specialists?: Array<{
-    name: string;
-    specialty: string;
-    practice?: string;
-    address: string;
-    next_available?: string;
-    phone?: string;
-    distance_miles?: number;
-  }>;
-}
-
-export interface ReferralResponse {
+export interface ComprehensivePredictionHistoryResponse {
   success: boolean;
   status: number;
   message: string;
-  data: ReferralRecommendation;
+  data?: ComprehensivePrediction[];
+  meta?: { next?: string | null };
 }
 
 export const predictionService = {
@@ -203,16 +180,16 @@ export const predictionService = {
     return body;
   },
 
-  getReferral: async (): Promise<ReferralResponse> => {
-    const res = await apiClient.get('/predict/pcos/referral/');
-    const body = res.data;
-    ensureSuccess(body);
-    return body;
-  },
-
   // Comprehensive prediction methods
   getComprehensive: async (): Promise<{ data: ComprehensivePrediction }> => {
     const res = await apiClient.get('/predictions/comprehensive/');
+    return res.data;
+  },
+
+  getComprehensiveHistory: async (page = 1, pageSize = 20): Promise<ComprehensivePredictionHistoryResponse> => {
+    const res = await apiClient.get(
+      `/predictions/comprehensive/history/?page=${page}&page_size=${pageSize}`
+    );
     return res.data;
   },
 

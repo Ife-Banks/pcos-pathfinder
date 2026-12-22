@@ -19,6 +19,7 @@ import {
 import { phcAPI } from "@/services/phcService";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const PHCStaffLoginScreen = () => {
   const navigate = useNavigate();
@@ -64,9 +65,7 @@ const PHCStaffLoginScreen = () => {
         navigate('/phc/dashboard');
       }
     } catch (err: any) {
-      const errorData = err.response?.data;
-      const message = errorData?.message || errorData?.detail || JSON.stringify(errorData) || err.message || "Login failed";
-      setError(message);
+      setError(getLoginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

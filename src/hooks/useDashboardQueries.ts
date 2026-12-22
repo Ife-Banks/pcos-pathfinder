@@ -43,6 +43,32 @@ export const useTodaySummary = () => {
   });
 };
 
+export const useMoodHistory = () => {
+  return useQuery({
+    queryKey: ['mood-history'],
+    queryFn: async () => {
+      const { apiClient } = await import('@/services/apiClient');
+      const res = await apiClient.get('/mood/history?limit=30');
+      return (res.data?.data?.logs ?? []) as any[];
+    },
+    staleTime: 60 * 1000, // 1 minute
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
+export const useLatestMoodPredictions = () => {
+  return useQuery({
+    queryKey: ['mood-predictions-latest'],
+    queryFn: async () => {
+      const { apiClient } = await import('@/services/apiClient');
+      const res = await apiClient.get('/mood/predictions/latest');
+      return (res.data?.data?.predictions ?? {}) as Record<string, any>;
+    },
+    staleTime: 60 * 1000, // 1 minute
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
 export const useMenstrualHistory = () => {
   return useQuery({
     queryKey: ['menstrual-history'],
@@ -78,6 +104,8 @@ export const useDashboardData = () => {
   
   const checkinTodayQuery = useCheckinToday();
   const todaySummaryQuery = useTodaySummary();
+  const moodHistoryQuery = useMoodHistory();
+  const moodPredictionsQuery = useLatestMoodPredictions();
   // Removed menstrualHistoryQuery - not used on dashboard, saves 7.8KB request
 
   // Get session ID for morning check-in
@@ -89,6 +117,7 @@ export const useDashboardData = () => {
     queryClient.invalidateQueries({ queryKey: ['ml-predictions'] });
     queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
     queryClient.invalidateQueries({ queryKey: ['today-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['mood-predictions-latest'] });
   };
 
   return {
@@ -96,6 +125,8 @@ export const useDashboardData = () => {
     predictions: predictionsQuery,
     checkinToday: checkinTodayQuery,
     todaySummary: todaySummaryQuery,
+    moodHistory: moodHistoryQuery,
+    moodPredictions: moodPredictionsQuery,
     morningCheckin: morningCheckinQuery,
     invalidateDashboard,
     isLoading: profileQuery.isLoading || predictionsQuery.isLoading || checkinTodayQuery.isLoading,

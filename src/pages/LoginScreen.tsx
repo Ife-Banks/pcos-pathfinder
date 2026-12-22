@@ -82,6 +82,18 @@ const LoginScreen = () => {
       
       const newErrors: Record<string, string> = {};
 
+      // Transport-level failures (no HTTP response at all)
+      if (!err?.response) {
+        newErrors.general = "Can't reach the server. Check your internet connection and try again.";
+        setErrors(newErrors);
+        return;
+      }
+      if (statusCode && statusCode >= 500) {
+        newErrors.general = "Server error — please try again in a moment.";
+        setErrors(newErrors);
+        return;
+      }
+
       // Check for email verification error message
       if (errorData?.message?.toLowerCase().includes("verify your email")) {
         newErrors.general = 'Please verify your email first. Check your inbox for the verification link.';

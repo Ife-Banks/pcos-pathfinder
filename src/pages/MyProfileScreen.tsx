@@ -130,7 +130,7 @@ const CompletenessRing = ({ percent }: { percent: number }) => {
 
 const MyProfileScreen = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, refreshUser } = useAuth();
   const { profile: onboardingProfile } = useOnboarding();
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
@@ -312,7 +312,7 @@ const MyProfileScreen = () => {
     setSavingProfile(true);
     try {
       const payload: Record<string, any> = {};
-      if (editForm.full_name.trim()) payload.full_name = editForm.full_name.trim();
+      const fullName = editForm.full_name.trim();
       if (editForm.gender) payload.gender = editForm.gender;
       if (editForm.nationality) payload.nationality = editForm.nationality;
       if (editForm.ethnicity) payload.ethnicity = editForm.ethnicity;
@@ -322,7 +322,14 @@ const MyProfileScreen = () => {
       if (editForm.weight_kg) payload.weight_kg = parseFloat(editForm.weight_kg);
       if (editForm.blood_group) payload.blood_group = editForm.blood_group;
       if (editForm.genotype) payload.genotype = editForm.genotype;
-      await settingsService.updateProfile(payload);
+      // full_name lives on the User record (/auth/me/), not OnboardingProfile —
+      // sending it to /onboarding/profile/update/ writes a stale duplicate that
+      // auth/me never sees. Split the writes so both stores stay correct.
+      if (fullName) await authAPI.updateMe({ full_name: fullName });
+      if (Object.keys(payload).length > 0) {
+        await settingsService.updateProfile(payload);
+      }
+      await refreshUser();
       toast({ title: "Profile updated", description: "Your profile has been saved." });
       setEditingProfile(false);
       await fetchData();

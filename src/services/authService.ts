@@ -52,6 +52,11 @@ export const authAPI = {
     return res.data;
   },
 
+  updateMe: async ({ full_name }: { full_name: string }) => {
+    const res = await apiClient.patch('/auth/me/', { full_name });
+    return res.data;
+  },
+
   changePassword: async ({ new_password, confirm_password, old_password }) => {
     const res = await apiClient.post('/auth/me/change-password/', { new_password, confirm_password, old_password });
     return res.data;

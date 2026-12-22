@@ -390,6 +390,8 @@ const DashboardScreen = () => {
     predictions: predictionsQuery,
     checkinToday: checkinTodayQuery,
     todaySummary: todaySummaryQuery,
+    moodHistory: moodHistoryQuery,
+    moodPredictions: moodPredictionsQuery,
     morningCheckin: morningCheckinQuery,
     invalidateDashboard,
   } = useDashboardData();
@@ -442,6 +444,44 @@ const DashboardScreen = () => {
     ?? todaySummary?.rppg?.rmssd
     ?? todaySummary?.checkin?.hrv_rmssd
     ?? null;
+
+  // Mood carry-forward (parity with mobile): when today has no mood log,
+  // the cards keep showing the most recent logged day's scores.
+  const moodLogs: any[] = moodHistoryQuery.data ?? [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const moodFallback =
+    moodLogs.find((l: any) => typeof l.logDate === 'string' && l.logDate.startsWith(todayIso)) ??
+    moodLogs[0] ??
+    null;
+  const moodFallbackValence =
+    moodFallback?.affectValence ?? moodFallback?.affect_valence ?? null;
+  const moodFallbackFatigue =
+    moodFallback?.mentalFatigue ?? moodFallback?.mental_fatigue ?? null;
+
+  const moodDisplayValence =
+    todaySummary?.mood?.mood_valence ??
+    todaySummary?.mood?.affectValence ??
+    moodFallbackValence;
+  const fatigueDisplay =
+    todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0
+      ? todaySummary.checkin.fatigue_vas
+      : moodFallbackFatigue;
+
+  // Mood-model predictions (/mood/predictions/latest) — per-disease
+  // {risk_score, severity} used as fallback when the unified ensemble has
+  // no score for a condition. Mirrors the mobile dashboard's fallback chain.
+  const moodPreds: Record<string, any> = moodPredictionsQuery.data ?? {};
+  const moodRiskMetric = (key: string) => {
+    const p = moodPreds[key];
+    const score = typeof p?.risk_score === 'number' ? p.risk_score : null;
+    if (score == null) return { value: null as string | null, severity: null as string | null };
+    return {
+      value: (score * 100).toFixed(0),
+      severity: (p.severity as string) ?? getRiskSeverityLabel(score),
+    };
+  };
+  const depressionMood = moodRiskMetric('Depression');
+  const chronicStressMood = moodRiskMetric('ChronicStress');
 
   // Set loading states
   const loading = profileQuery.isLoading || predictionsQuery.isLoading || checkinTodayQuery.isLoading;
@@ -1327,16 +1367,16 @@ const DashboardScreen = () => {
             />
             <MetricCard
               icon={Sun}
-              value={todaySummary?.mood?.mood_valence ? todaySummary.mood.mood_valence.toFixed(0) : (todaySummary?.mood?.affectValence ? todaySummary.mood.affectValence.toFixed(0) : null)}
+              value={moodDisplayValence != null ? Number(moodDisplayValence).toFixed(0) : null}
               label="Mood"
-              severity={todaySummary?.mood?.mood_valence ? getMoodLabel(todaySummary.mood.mood_valence) : (todaySummary?.mood?.affectValence ? getMoodLabel(todaySummary.mood.affectValence) : null)}
+              severity={moodDisplayValence != null ? getMoodLabel(Number(moodDisplayValence)) : null}
               iconColor="text-purple-500"
             />
             <MetricCard
               icon={TrendingUp}
-              value={todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0 ? todaySummary.checkin.fatigue_vas.toFixed(1) : morningComplete ? '✓' : null}
+              value={fatigueDisplay != null ? Number(fatigueDisplay).toFixed(1) : morningComplete ? '✓' : null}
               label="Fatigue"
-              severity={todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0 ? getFatigueLabel(todaySummary.checkin.fatigue_vas) : null}
+              severity={fatigueDisplay != null ? getFatigueLabel(Number(fatigueDisplay)) : null}
               iconColor="text-amber-500"
             />
             <MetricCard
@@ -1353,9 +1393,9 @@ const DashboardScreen = () => {
             />
             <MetricCard
               icon={Brain}
-              value={prediction?.unified_disease_scores?.ChronicStress ? (prediction.unified_disease_scores.ChronicStress.unified_score * 100).toFixed(0) : todaySummary?.mood_chronic_stress ? (todaySummary.mood_chronic_stress * 100).toFixed(0) : null}
+              value={prediction?.unified_disease_scores?.ChronicStress ? (prediction.unified_disease_scores.ChronicStress.unified_score * 100).toFixed(0) : chronicStressMood.value ?? (todaySummary?.mood_chronic_stress ? (todaySummary.mood_chronic_stress * 100).toFixed(0) : null)}
               label="Chronic Stress"
-              severity={prediction?.unified_disease_scores?.ChronicStress?.severity || (todaySummary?.mood_chronic_stress ? getRiskSeverityLabel(todaySummary.mood_chronic_stress) : null)}
+              severity={prediction?.unified_disease_scores?.ChronicStress?.severity || chronicStressMood.severity || (todaySummary?.mood_chronic_stress ? getRiskSeverityLabel(todaySummary.mood_chronic_stress) : null)}
             />
             {isMale ? (
               <MetricCard
@@ -1374,9 +1414,9 @@ const DashboardScreen = () => {
             )}
             <MetricCard
               icon={Frown}
-              value={prediction?.unified_disease_scores?.Depression ? (prediction.unified_disease_scores.Depression.unified_score * 100).toFixed(0) : null}
+              value={prediction?.unified_disease_scores?.Depression ? (prediction.unified_disease_scores.Depression.unified_score * 100).toFixed(0) : depressionMood.value}
               label="Depression"
-              severity={prediction?.unified_disease_scores?.Depression?.severity || null}
+              severity={prediction?.unified_disease_scores?.Depression?.severity || depressionMood.severity}
             />
           </div>
 

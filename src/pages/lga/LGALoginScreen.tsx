@@ -11,6 +11,7 @@ import { Loader2, Eye, EyeOff, Mail, Lock, Building2, ArrowLeft } from "lucide-r
 import { useAuth } from "@/context/AuthContext";
 import { authAPI } from "@/services/authService";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const LGALoginScreen = () => {
   const navigate = useNavigate();
@@ -48,8 +49,7 @@ const LGALoginScreen = () => {
         setError("Invalid response from server");
       }
     } catch (err: any) {
-      const message = err.response?.data?.detail || err.message || "Login failed";
-      setError(message);
+      setError(getLoginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
