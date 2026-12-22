@@ -88,7 +88,7 @@ export const SubscriptionGate = ({ require, children }: Props) => {
         </h2>
         <p className="text-gray-500 text-sm mb-6">
           {subscription.status === 'expired' && subscription.is_trial
-            ? 'Your 2-month free trial has expired. Upgrade to keep monitoring your health.'
+            ? 'Your free trial has expired. Upgrade to keep monitoring your health.'
             : 'This feature is available on the Premium plan. Upgrade to unlock it.'}
         </p>
         <Button
