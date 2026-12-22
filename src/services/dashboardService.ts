@@ -60,6 +60,21 @@ export interface PredictionData {
     boost_applied?: number;
     clinical_rules_details?: any[];
     data_quality?: { [model: string]: number };
+    lab?: {
+      result_id?: string;
+      result_date?: string | null;
+      age_days?: number | null;
+      analytes?: number;
+      rules_version?: string;
+      disease_scores?: { [disease: string]: number };
+      findings?: {
+        pattern_id: string;
+        name: string;
+        confidence: string;
+        diseases: string[];
+        score: number | null;
+      }[];
+    };
   };
   severity_flags?: {
     ovulatory_dysfunction?: boolean;

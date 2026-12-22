@@ -6,7 +6,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Sun, Moon, Activity, TrendingUp, Calendar, AlertCircle, MessageCircle,
   ChevronRight, ChevronDown, ChevronUp, Bell, User, Heart, BarChart3, ClipboardCheck, Loader2, Check, Camera, LogOut, Wrench, Timer,
-  Brain, Droplets, HeartPulse, Thermometer, Target, Zap, Smile, Frown, Shield, Stethoscope, Info
+  Brain, Droplets, HeartPulse, Thermometer, Target, Zap, Smile, Frown, Shield, Stethoscope, Info, FlaskConical
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/context/NotificationContext";
@@ -1050,7 +1050,7 @@ const DashboardScreen = () => {
                 })()}
 
                 {/* Per-model breakdown (collapsible) */}
-                {(prediction.symptom_intensity_risks || prediction.menstrual_risks || prediction.rppg_risks) && (
+                {(prediction.symptom_intensity_risks || prediction.menstrual_risks || prediction.rppg_risks || (prediction.calculation_breakdown?.lab?.disease_scores && Object.keys(prediction.calculation_breakdown.lab.disease_scores).length > 0)) && (
                   <div>
                     <button
                       onClick={() => setShowModelDetail(!showModelDetail)}
@@ -1254,6 +1254,45 @@ const DashboardScreen = () => {
                             </div>
                           </div>
                         )}
+
+                        {/* 6. Lab Uploads — disease-mapped scores from the latest interpreted panel */}
+                        {(() => {
+                          const lab = prediction.calculation_breakdown?.lab;
+                          const diseaseScores = lab?.disease_scores || {};
+                          const diseaseKeys = Object.keys(diseaseScores);
+                          if (!lab || diseaseKeys.length === 0) return null;
+                          return (
+                            <div className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                              <div className="flex items-center gap-2 mb-3">
+                                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100">
+                                  <FlaskConical className="w-5 h-5 text-emerald-600" />
+                                </div>
+                                <p className="text-base font-bold text-gray-900">Lab Uploads</p>
+                                {lab.result_date && (
+                                  <span className="ml-auto text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                    {new Date(`${lab.result_date}T00:00:00`).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-2 gap-3">
+                                {diseaseKeys.map((key) => (
+                                  <div key={key} className="text-center p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                                    <div className="font-semibold text-gray-700 text-xs line-clamp-2 leading-tight">{diseaseDisplayName(key)}</div>
+                                    <div className="text-emerald-700 font-extrabold text-base mt-1">
+                                      {((diseaseScores[key] ?? 0) * 100).toFixed(0)}%
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {lab.findings && lab.findings.length > 0 && (
+                                <p className="text-xs text-gray-500 mt-3 leading-relaxed">
+                                  Based on {lab.analytes ?? '—'} analytes: {lab.findings.map((f) => f.name).join(', ')}.
+                                  {lab.rules_version ? ` Rules v${lab.rules_version}.` : ''}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
