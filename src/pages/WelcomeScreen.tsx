@@ -86,6 +86,7 @@ const conditions = [
 
 const sectorIcons: Record<string, ReactNode> = {
   admin: <Shield className="w-5 h-5" />,
+  grace: <HeartPulse className="w-5 h-5" />,
   government: <Building2 className="w-5 h-5" />,
   hmo: <HeartPulse className="w-5 h-5" />,
   private: <Stethoscope className="w-5 h-5" />,
@@ -98,6 +99,7 @@ const sectorColors: Record<string, string> = {
   hmo: "from-blue-50 to-indigo-50 border-blue-200 hover:border-blue-400",
   private: "from-orange-50 to-amber-50 border-orange-200 hover:border-orange-400",
   patient: "from-teal-50 to-cyan-50 border-teal-200 hover:border-teal-400",
+  grace: "from-rose-50 to-pink-50 border-rose-200 hover:border-rose-400",
 };
 
 const sectorIconBg: Record<string, string> = {
@@ -106,6 +108,7 @@ const sectorIconBg: Record<string, string> = {
   hmo: "bg-blue-600",
   private: "bg-orange-600",
   patient: "bg-teal-600",
+  grace: "bg-rose-600",
 };
 
 const WelcomeScreen = () => {

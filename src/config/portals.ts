@@ -56,6 +56,14 @@ export const PORTAL_OPTIONS: PortalOption[] = [
     ],
   },
   {
+    sector: "Grace Maternity",
+    sectorKey: "grace",
+    description: "Maternity and women's health specialist clinic",
+    subSectors: [
+      { name: "Grace Maternity Portal", key: "grace-maternity", path: "/clinic/login", color: "bg-rose-600", description: "Clinic admin and staff dashboard" },
+    ],
+  },
+  {
     sector: "Direct Patient",
     sectorKey: "patient",
     description: "For individuals seeking health tracking, risk assessment, and wellness monitoring",

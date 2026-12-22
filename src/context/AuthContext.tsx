@@ -208,16 +208,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return '/stth/dashboard';
     }
 
-    if (!['clinician', 'patient', 'fhc_staff', 'fhc_admin', 'hcc_staff', 'hcc_admin', 'lga_admin', 'state_admin', 'sth_admin', 'sth_staff', 'stth_admin', 'stth_staff'].includes(user.role)) return '/role-mismatch';
-    
+    if (!['clinician', 'patient', 'fhc_staff', 'fhc_admin', 'fth_staff', 'fth_admin', 'hcc_staff', 'hcc_admin', 'lga_admin', 'state_admin', 'sth_admin', 'sth_staff', 'stth_admin', 'stth_staff', 'hmo_staff', 'hmo_admin', 'clinic_staff', 'clinic_admin', 'pvt_staff', 'pvt_admin', 'ptth_staff', 'ptth_admin'].includes(user.role)) return '/role-mismatch';
+
     // FMC roles
     if (user.role === 'fhc_staff' || user.role === 'fhc_admin') {
       return '/fmc/dashboard';
     }
-    
+
+    // FTH roles
+    if (user.role === 'fth_staff' || user.role === 'fth_admin') {
+      return '/fth/dashboard';
+    }
+
     // PHC roles
     if (user.role === 'hcc_staff' || user.role === 'hcc_admin') {
       return '/phc/dashboard';
+    }
+
+    // HMO roles
+    if (user.role === 'hmo_staff' || user.role === 'hmo_admin') {
+      return '/hmo/dashboard';
+    }
+
+    // Clinic roles
+    if (user.role === 'clinic_staff' || user.role === 'clinic_admin') {
+      return '/clinic/dashboard';
+    }
+
+    // Private hospital roles
+    if (user.role === 'pvt_staff' || user.role === 'pvt_admin') {
+      return '/pvt/dashboard';
+    }
+
+    // Private teaching hospital roles
+    if (user.role === 'ptth_staff' || user.role === 'ptth_admin') {
+      return '/ptth/dashboard';
     }
     
     // Clinician role

@@ -60,10 +60,20 @@ const ChangePasswordScreen = () => {
           navigate('/sth/dashboard');
         } else if (user?.role === 'stth_admin' || user?.role === 'stth_staff') {
           navigate('/stth/dashboard');
-        } else if (user?.role === 'fhc_staff' || user?.role === 'fhc_admin') {
+        } else if (['fhc_staff', 'fhc_admin'].includes(user?.role)) {
           navigate('/fmc/dashboard');
-        } else if (user?.role === 'hcc_staff' || user?.role === 'hcc_admin') {
+        } else if (['fth_staff', 'fth_admin'].includes(user?.role)) {
+          navigate('/fth/dashboard');
+        } else if (['hcc_staff', 'hcc_admin'].includes(user?.role)) {
           navigate('/phc/dashboard');
+        } else if (['hmo_staff', 'hmo_admin'].includes(user?.role)) {
+          navigate('/hmo/dashboard');
+        } else if (['clinic_staff', 'clinic_admin'].includes(user?.role)) {
+          navigate('/clinic/dashboard');
+        } else if (['pvt_staff', 'pvt_admin'].includes(user?.role)) {
+          navigate('/pvt/dashboard');
+        } else if (['ptth_staff', 'ptth_admin'].includes(user?.role)) {
+          navigate('/ptth/dashboard');
         } else if (user?.role === 'clinician') {
           navigate('/clinician/dashboard');
         } else {
