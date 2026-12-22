@@ -803,7 +803,7 @@ export default WelcomeScreen;
 // New implementation — AIMHER Health landing page (Stitch design)
 // The previous implementation is preserved in the comment block above.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -1070,6 +1070,8 @@ const WelcomeScreen = () => {
   const [activeCond, setActiveCond] = useState(0);
   const [condHovered, setCondHovered] = useState(false);
   const [portalModal, setPortalModal] = useState<string | null>(null);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const visibleConditions = CONDITIONS.filter((c) => filter === "all" || c.category === filter);
   const condCount = visibleConditions.length;
@@ -1872,20 +1874,33 @@ const WelcomeScreen = () => {
               <p className="font-body text-body-lg text-light-on-surface-variant">How it works</p>
             </div>
             <div className="relative w-full overflow-hidden rounded-xl border border-light-outline-variant/50 bg-light-inverse-surface shadow-md">
-              <img src={videoImage} alt="Woman preparing a healthy meal in a bright kitchen, showing how AIMHER Health fits into daily life" className="w-full h-72 sm:h-96 md:h-[440px] object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/90 via-light-inverse-surface/65 to-light-inverse-surface/40" aria-hidden="true" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-gutter-md p-gutter-lg">
-                <button
-                  type="button"
-                  aria-label="Play video: How AIMHER Health works"
-                  className="w-16 h-16 rounded-full bg-light-surface-container-lowest/95 text-light-primary inline-flex items-center justify-center shadow-lg transition-transform duration-state-change ease-state-change hover:scale-105"
-                >
-                  <Play className="text-headline-lg fill-current" />
-                </button>
-                <p className="font-headline text-title-lg text-light-on-primary max-w-md text-balance">
-                  On top of daily wellness, get early clinical insights from home
-                </p>
-              </div>
+              <video
+                ref={videoRef}
+                src="https://res.cloudinary.com/dhabs8z5m/video/upload/v1797946389/video_2026-12-22_13-49-16_rkft7y.mp4"
+                poster={videoImage}
+                playsInline
+                controls={videoPlaying}
+                preload="metadata"
+                className="w-full h-72 sm:h-96 md:h-[440px] object-cover"
+                onPlay={() => setVideoPlaying(true)}
+                onPause={() => setVideoPlaying(false)}
+                onEnded={() => setVideoPlaying(false)}
+              />
+              {!videoPlaying && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-gutter-md p-gutter-lg bg-gradient-to-t from-light-inverse-surface/90 via-light-inverse-surface/65 to-light-inverse-surface/40">
+                  <button
+                    type="button"
+                    aria-label="Play video: How AIMHER Health works"
+                    onClick={() => videoRef.current?.play()}
+                    className="w-16 h-16 rounded-full bg-light-surface-container-lowest/95 text-light-primary inline-flex items-center justify-center shadow-lg transition-transform duration-state-change ease-state-change hover:scale-105"
+                  >
+                    <Play className="text-headline-lg fill-current" />
+                  </button>
+                  <p className="font-headline text-title-lg text-light-on-primary max-w-md text-balance">
+                    On top of daily wellness, get early clinical insights from home
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </section>
