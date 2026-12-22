@@ -12,6 +12,7 @@ import { clinicianAPI } from "@/services/clinicianService";
 import { useAuth } from "@/context/AuthContext";
 import { ClinicianLoginForm } from "@/types/clinician";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const ClinicianLoginScreen = () => {
   const navigate = useNavigate();
@@ -82,21 +83,11 @@ const ClinicianLoginScreen = () => {
       }
     } catch (error: any) {
       console.error('Login error:', error);
-      const msg = error.message?.toLowerCase() || '';
-      const responseMsg = error.response?.data?.message?.toLowerCase() || '';
-      
-      if (responseMsg.includes('invalid') || msg.includes('invalid') || responseMsg.includes('credentials') || msg.includes('credentials')) {
-        setErrors({ general: "Incorrect ID or password. Please check your credentials and try again." });
-      } else if (responseMsg.includes('email not verified') || msg.includes('email not verified') || responseMsg.includes('verify') || msg.includes('verify')) {
-        setErrors({ general: "Email not verified. Please check your inbox for the verification link." });
-      } else if (responseMsg.includes('locked') || msg.includes('locked') || responseMsg.includes('too many')) {
-        setErrors({ general: "Account locked. Please wait 15 minutes before trying again." });
-      } else if (responseMsg.includes('not found') || msg.includes('not found')) {
+      const respText = (error.response?.data?.message || error.response?.data?.detail || '').toLowerCase();
+      if (respText.includes('not found')) {
         setErrors({ general: "Account not found. Please check if you have a clinician account." });
-      } else if (error.status === 401) {
-        setErrors({ general: "Login failed. Incorrect email or password." });
       } else {
-        setErrors({ general: "Login failed. Please try again." });
+        setErrors({ general: getLoginErrorMessage(error) });
       }
     } finally {
       setIsLoading(false);

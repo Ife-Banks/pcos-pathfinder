@@ -8,6 +8,7 @@ import {
   Brain,
   ArrowRight,
   Activity,
+  FlaskConical,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,8 @@ import { Progress } from "@/components/ui/progress";
 import { settingsService } from "@/services/settingsService";
 import { menstrualService } from "@/services/menstrualService";
 import { checkinService } from "@/services/checkinService";
+import { labResultService, LabResultResponse } from "@/services/labResultService";
+import { LabInterpretationCard } from "@/components/LabInterpretationCard";
 
 interface DataCategory {
   icon: React.ElementType;
@@ -42,15 +45,17 @@ const ClinicalDataStatus = () => {
     streak_days: number;
     has_data: boolean;
   } | null>(null);
+  const [labResults, setLabResults] = useState<LabResultResponse[]>([]);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [profileRes, menstrualRes, checkinRes] = await Promise.allSettled([
+        const [profileRes, menstrualRes, checkinRes, labRes] = await Promise.allSettled([
           settingsService.getProfile(),
           menstrualService.getCycleHistory(),
           checkinService.getTodayStatus(),
+          labResultService.list(),
         ]);
 
         if (profileRes.status === "fulfilled") {
@@ -80,6 +85,15 @@ const ClinicalDataStatus = () => {
         } else {
           setCheckinData({ streak_days: 0, has_data: false });
         }
+
+        if (labRes.status === "fulfilled") {
+          const list = [...labRes.value].sort(
+            (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
+          setLabResults(list);
+        } else {
+          setLabResults([]);
+        }
       } catch (err) {
         // API errors handled gracefully - show empty states
       } finally {
@@ -93,6 +107,8 @@ const ClinicalDataStatus = () => {
   const hasBodyMetrics = profileData?.bmi != null;
   const hasMenstrualData = menstrualData?.has_data ?? false;
   const hasSymptomData = checkinData?.has_data ?? false;
+  const hasLabData = labResults.length > 0;
+  const latestLab = labResults[0] ?? null;
 
   const dataCategories: DataCategory[] = [
     {
@@ -124,6 +140,18 @@ const ClinicalDataStatus = () => {
       complete: hasMenstrualData && (menstrualData?.cycle_count ?? 0) >= 3,
       partial: hasMenstrualData && (menstrualData?.cycle_count ?? 0) < 3,
       route: "/cycle-history",
+    },
+    {
+      icon: FlaskConical,
+      label: "Lab Results",
+      detail: hasLabData
+        ? latestLab?.result_date
+          ? `Latest: ${new Date(latestLab.result_date).toLocaleDateString()}`
+          : `${labResults.length} panel${labResults.length === 1 ? "" : "s"} uploaded`
+        : "No data",
+      complete: hasLabData,
+      partial: false,
+      route: "/lab-results",
     },
   ];
 
@@ -236,6 +264,16 @@ const ClinicalDataStatus = () => {
             </motion.div>
           ))}
         </div>
+
+        {latestLab?.interpretation && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: dataCategories.length * 0.08 }}
+          >
+            <LabInterpretationCard interpretation={latestLab.interpretation} />
+          </motion.div>
+        )}
 
         {overallPct < 100 && (
           <div className="bg-muted/50 rounded-xl p-4">

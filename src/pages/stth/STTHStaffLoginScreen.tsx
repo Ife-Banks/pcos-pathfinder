@@ -19,6 +19,7 @@ import {
 import { stthAPI } from "@/services/portalService";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const STTHStaffLoginScreen = () => {
   const navigate = useNavigate();
@@ -75,21 +76,13 @@ const STTHStaffLoginScreen = () => {
 
     } catch (err: any) {
       console.error('Login error:', err);
-      const msg = err.message?.toLowerCase() || '';
-      const responseMsg = err.response?.data?.message?.toLowerCase() || '';
-      
-      if (responseMsg.includes('invalid') || msg.includes('invalid') || responseMsg.includes('credentials') || msg.includes('credentials')) {
-        setError("Incorrect ID or password. Please check your credentials and try again.");
-      } else if (responseMsg.includes('email not verified') || msg.includes('email not verified') || responseMsg.includes('verify') || msg.includes('verify')) {
-        setError("Email not verified. Please check your inbox for the verification link.");
-      } else if (responseMsg.includes('locked') || msg.includes('locked') || responseMsg.includes('too many')) {
-        setError("Account locked. Please wait 15 minutes before trying again.");
-      } else if (responseMsg.includes('not found') || msg.includes('not found')) {
+      const respText = (err.response?.data?.message || err.response?.data?.detail || '').toLowerCase();
+      if (respText.includes('not found')) {
         setError("Account not found. Please check if you have a State Teaching Hospital staff account.");
-      } else if (responseMsg.includes('forbidden') || msg.includes('forbidden')) {
+      } else if (respText.includes('forbidden')) {
         setError("Access denied. Your account does not have State Teaching Hospital permissions.");
       } else {
-        setError("Login failed. Please verify your credentials and try again.");
+        setError(getLoginErrorMessage(err));
       }
     } finally {
       setIsLoading(false);

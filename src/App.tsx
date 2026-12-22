@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, Outlet, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Outlet, Navigate, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -209,43 +209,24 @@ import RppgCaptureScreen from "./pages/RppgCaptureScreen";
 import RppgV8CaptureScreen from "./pages/RppgV8CaptureScreen";
 import RppgPassiveSensing from "./pages/RppgPassiveSensing";
 import { RppgCaptureReminder } from "./components/RppgCaptureReminder";
+import SubscriptionInactiveModal from "./components/SubscriptionInactiveModal";
 
 // subcription
 import SubscriptionUpgradeScreen from './pages/SubscriptionUpgradeScreen';
 import { SubscriptionGate } from './components/SubscriptionGate';
+import AppRouteErrorBoundary from './components/AppRouteErrorBoundary';
 import SubscriptionVerifyScreen from './pages/SubscriptionVerifyScreen';
 import AdminSubscriptionsScreen from "./pages/admin/AdminSubscriptionsScreen";
 
 const queryClient = new QueryClient();
 
-const App = () => {
-  // Handle toast events from axios interceptor
-  React.useEffect(() => {
-    const handleShowToast = (event: any) => {
-      const { message, type } = event.detail;
-      // Use the toast system when available
-      console.log('Toast event:', { message, type });
-    };
-
-    window.addEventListener('show-toast', handleShowToast);
-    
-    return () => {
-      window.removeEventListener('show-toast', handleShowToast);
-    };
-  }, []);
+const AppRoutes = () => {
+  const location = useLocation();
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>
-          <OnboardingProvider>
-            <NotificationProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Sonner />
-                <ToastContainer />
-                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-                  <Routes>
+    <AppRouteErrorBoundary key={location.pathname}>
+      <Routes>
+
                     <Route path="/" element={<SplashScreen />} />
                     <Route path="/welcome" element={<WelcomeScreen />} />
                     <Route path="/signup" element={<SignUpScreen />} />
@@ -448,20 +429,20 @@ const App = () => {
                     <Route path="/subscription/verify" element={<SubscriptionVerifyScreen />} />
                     <Route path="/messages" element={<PatientMessagesScreen />} />
                     <Route path="/dashboard" element={<SubscriptionGate require="active"><DashboardScreen /></SubscriptionGate>} />
-                    <Route path="/checkin/morning" element={<MorningCheckIn />} />
-                    <Route path="/checkin/evening" element={<EveningCheckIn />} />
-                    <Route path="/period-logging" element={<PeriodLogging />} />
-                    <Route path="/cycle-history" element={<CycleHistory />} />
+                    <Route path="/checkin/morning" element={<SubscriptionGate require="active"><MorningCheckIn /></SubscriptionGate>} />
+                    <Route path="/checkin/evening" element={<SubscriptionGate require="active"><EveningCheckIn /></SubscriptionGate>} />
+                    <Route path="/period-logging" element={<SubscriptionGate require="active"><PeriodLogging /></SubscriptionGate>} />
+                    <Route path="/cycle-history" element={<SubscriptionGate require="active"><CycleHistory /></SubscriptionGate>} />
                     <Route path="/weekly-tools/hirsutism" element={<SubscriptionGate require="premium"><HirsutismScoring /></SubscriptionGate>} />
-                    <Route path="/phq4" element={<PHQ4Assessment />} />
+                    <Route path="/phq4" element={<SubscriptionGate require="premium"><PHQ4Assessment /></SubscriptionGate>} />
                     <Route path="/weekly-tools" element={<SubscriptionGate require="premium"><WeeklyToolsScreen /></SubscriptionGate>} />
-                    <Route path="/daily-tools" element={<DailyToolsScreen />} />
-                    <Route path="/daily-continuous" element={<DailyContinuousScreen />} />
-                    <Route path="/weekly-tools/mental-wellness" element={<MentalWellness />} />
-                    <Route path="/weekly-tools/mood-check" element={<MoodCheck />} />
-                    <Route path="/weekly-tools/focus-memory" element={<FocusMemory />} />
-                    <Route path="/weekly-tools/sleep-quality" element={<SleepQuality />} />
-                    <Route path="/weekly-tools/results" element={<CombinedResults />} />
+                    <Route path="/daily-tools" element={<SubscriptionGate require="premium"><DailyToolsScreen /></SubscriptionGate>} />
+                    <Route path="/daily-continuous" element={<SubscriptionGate require="premium"><DailyContinuousScreen /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/mental-wellness" element={<SubscriptionGate require="premium"><MentalWellness /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/mood-check" element={<SubscriptionGate require="premium"><MoodCheck /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/focus-memory" element={<SubscriptionGate require="premium"><FocusMemory /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/sleep-quality" element={<SubscriptionGate require="premium"><SleepQuality /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/results" element={<SubscriptionGate require="premium"><CombinedResults /></SubscriptionGate>} />
                     <Route path="/lab-results" element={<SubscriptionGate require="premium"><LabResultsUpload /></SubscriptionGate>} />
                     <Route path="/ultrasound-upload" element={<SubscriptionGate require="premium"><UltrasoundUpload /></SubscriptionGate>} />
                     <Route path="/clinical-status" element={<SubscriptionGate require="premium"><ClinicalDataStatus /></SubscriptionGate>} />
@@ -475,20 +456,53 @@ const App = () => {
                     <Route path="/settings/privacy" element={<DataPrivacyScreen />} />
                     <Route path="/settings/devices" element={<ConnectedDevicesScreen />} />
                     {/* Referral & Clinical */}
-                    <Route path="/referral" element={<ClinicalReferralScreen />} />
-                    <Route path="/clinical-summary" element={<ClinicalSummaryScreen />} />
+                    <Route path="/referral" element={<SubscriptionGate require="premium"><ClinicalReferralScreen /></SubscriptionGate>} />
+                    <Route path="/clinical-summary" element={<SubscriptionGate require="premium"><ClinicalSummaryScreen /></SubscriptionGate>} />
                     {/* Clinician Portal */}
                     <Route path="/clinician/patients" element={<PatientPanelScreen />} />
                     <Route path="/clinician/patient/:id" element={<PatientDetailScreen />} />
                     <Route path="/clinician/patient/:id/export" element={<ClinicianExportScreen />} />
                     {/* Catch-all */}
-                    <Route path="/rppg-capture" element={<RppgCaptureScreen />} />
+                    <Route path="/rppg-capture" element={<SubscriptionGate require="active"><RppgCaptureScreen /></SubscriptionGate>} />
                     <Route path="/rppg-v8-capture" element={<SubscriptionGate require="active"><RppgV8CaptureScreen /></SubscriptionGate>} />
                     <Route path="/rppg-passive" element={<SubscriptionGate require="active"><RppgPassiveSensing /></SubscriptionGate>} />
                     <Route path="/unauthorized" element={<UnauthorizedScreen />} />
                     <Route path="*" element={<NotFound />} />
-                  </Routes>
+      </Routes>
+    </AppRouteErrorBoundary>
+  );
+};
+
+const App = () => {
+  // Handle toast events from axios interceptor
+  React.useEffect(() => {
+    const handleShowToast = (event: any) => {
+      const { message, type } = event.detail;
+      // Use the toast system when available
+      console.log('Toast event:', { message, type });
+    };
+
+    window.addEventListener('show-toast', handleShowToast);
+
+    return () => {
+      window.removeEventListener('show-toast', handleShowToast);
+    };
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <OnboardingProvider>
+            <NotificationProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <ToastContainer />
+                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                  <AppRoutes />
                   <RppgCaptureReminder />
+                  <SubscriptionInactiveModal />
                 </BrowserRouter>
               </TooltipProvider>
             </NotificationProvider>

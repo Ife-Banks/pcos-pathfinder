@@ -419,10 +419,28 @@ export const dashboardService = {
     }
   },
 
-  // NEW: Get today's dashboard summary (rPPG + mood in one call via Django proxy)
+  // NEW: Get today's dashboard summary (rPPG + mood + check-in in one call via Django proxy)
   getTodaySummary: async (): Promise<{
-    rppg: { rmssd: number; hrv_rmssd: number; mean_temp: number; mean_eda: number; asi?: number; session_type: string; session_quality?: string; captured_at: string } | null;
-    mood: { phq4_total: number; affect_quadrant: string; log_date: string } | null;
+    rppg: { rmssd: number; mean_temp: number; mean_eda: number; asi?: number; session_type: string; session_quality?: string; captured_at: string; source?: 'v8' | 'legacy' } | null;
+    mood: { phq4_total: number; affect_quadrant: string; log_date: string; mood_valence?: number; ChronicStress?: number } | null;
+    checkin: {
+      fatigue_vas?: number | null;
+      hrv_rmssd?: number | null;
+      pelvic_pressure_vas?: number | null;
+      breast_soreness_vas?: number | null;
+      bloating_delta_cm?: number | null;
+      acne_severity_likert?: number | null;
+      hirsutism_mfg_score?: number | null;
+      summary_date?: string;
+      source?: string;
+    } | null;
+    hrv: {
+      rmssd: number;
+      session_count: number;
+      v8_sessions: number;
+      legacy_sessions: number;
+    } | null;
+    mood_chronic_stress?: number;
   } | null> => {
     try {
       const res = await apiClient.get('/dashboard/today-summary/');

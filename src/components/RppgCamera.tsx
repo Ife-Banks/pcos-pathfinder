@@ -72,6 +72,12 @@ function rejectRRIntervalOutliers(rrIntervals: number[]): number[] {
   return rrIntervals.filter(rr => Math.abs(rr - meanRR) <= threshold);
 }
 
+// A phone camera cannot measure EDA or skin temperature. The backend schema
+// requires the fields, so send fixed conservative sentinels (same values the
+// mobile app uses) instead of simulated readings.
+const UNMEASURABLE_EDA = 0.5;
+const UNMEASURABLE_TEMP = 33.5;
+
 /** Compute Autonomic Stress Index from RMSSD, EDA, temperature */
 function computeASI(rmssd: number, meanEda: number, meanTemp: number): number {
   const normRMSSD = Math.min(1, Math.max(0, 1 - rmssd / 100));
@@ -119,9 +125,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   const peakTimesRef = useRef<number[]>([]);
   const lastPeakTimeRef = useRef<number | null>(null);
   const adaptiveThresholdRef = useRef<number>(0);
-
-  const simEdaRef = useRef(2.0);
-  const simTempRef = useRef(36.5);
 
   const finalMetricsRef = useRef<RppgSessionPayload | null>(null);
   const signalQualityRef = useRef(0);
@@ -195,9 +198,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       setLiveRMSSD(null);
       captureStartTimeRef.current = performance.now();
       hasCompletedRef.current = false;
-
-      simEdaRef.current = 1.5 + Math.random() * 1.5;
-      simTempRef.current = 36.0 + Math.random() * 0.8;
     }
 
     const processFrame = () => {
@@ -289,9 +289,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       const elapsed = Math.floor((performance.now() - captureStartTimeRef.current) / 1000);
       setElapsedSeconds(elapsed);
       setSecondsRemaining(Math.max(0, 60 - elapsed));
-
-      simEdaRef.current = Math.max(0.5, Math.min(8, simEdaRef.current + (Math.random() - 0.5) * 0.3));
-      simTempRef.current = Math.max(35.0, Math.min(37.5, simTempRef.current + (Math.random() - 0.5) * 0.1));
 
       if (elapsed >= 60) {
         if (timerRef.current) {
@@ -459,8 +456,8 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       // Don't clamp or reset RMSSD - let backend handle artifact detection
     }
 
-    const skinTemp = parseFloat(simTempRef.current.toFixed(1));
-    const meanEda = parseFloat(simEdaRef.current.toFixed(2));
+    const skinTemp = UNMEASURABLE_TEMP;
+    const meanEda = UNMEASURABLE_EDA;
     const asi = computeASI(rmssdVal, meanEda, skinTemp);
 
     // Quality gate: only submit HRV metrics if signal quality >= 50%
@@ -478,13 +475,16 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   }
 
   function buildFallbackPayload(): RppgSessionPayload {
+    // No usable signal was captured — report an empty session honestly
+    // rather than fabricating HRV values. The backend will reject rmssd=0
+    // for the legacy schema, surfacing a capture error to the user.
     return {
-      rmssd: parseFloat((35 + Math.random() * 30).toFixed(2)),
-      mean_temp: parseFloat((36.0 + Math.random() * 0.8).toFixed(1)),
-      mean_eda: parseFloat((1.5 + Math.random() * 2).toFixed(2)),
-      asi: parseFloat((0.2 + Math.random() * 0.4).toFixed(4)),
+      rmssd: 0,
+      mean_temp: UNMEASURABLE_TEMP,
+      mean_eda: UNMEASURABLE_EDA,
+      asi: null,
       session_type: 'checkin',
-      session_quality: 'good',
+      session_quality: 'motion_artifact',
     };
   }
 

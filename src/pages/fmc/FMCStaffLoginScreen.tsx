@@ -20,6 +20,7 @@ import { fmcAPI } from "@/services/fmcService";
 import { useAuth } from "@/context/AuthContext";
 import { FMCLoginForm } from "@/types/fmc";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const FMCLoginScreen = () => {
   const navigate = useNavigate();
@@ -74,8 +75,7 @@ const FMCLoginScreen = () => {
         setErrors({ general: "Invalid credentials. Please try again." });
       }
     } catch (error: any) {
-      const message = error.response?.data?.detail || error.message || "Login failed";
-      setErrors({ general: message });
+      setErrors({ general: getLoginErrorMessage(error) });
     } finally {
       setIsLoading(false);
     }

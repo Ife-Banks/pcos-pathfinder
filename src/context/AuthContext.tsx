@@ -1,11 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, ReactNode } from 'react';
-import axios from 'axios';
+import { useQueryClient } from '@tanstack/react-query';
+import { clearUserScopedState } from '../utils/clearUserScopedState';
 import { saveTokens } from '../utils/tokenStorage';
 import { authAPI } from '../services/authService';
 import apiClient from '../services/apiClient';
 import { subscriptionAPI, SubscriptionData } from '../services/subscriptionService';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://ai-mshm-backend.onrender.com/api/v1';
 
 interface User {
   id: string;
@@ -43,9 +42,10 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutes
+const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000; // 24 hours
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<SubscriptionData | null>(null);
@@ -56,6 +56,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const resetActivityTimer = useCallback(() => {
     lastActivityRef.current = Date.now();
   }, []);
+
+  const clearPreviousUserState = useCallback(() => {
+    clearUserScopedState(queryClient);
+  }, [queryClient]);
 
   // Activity event listeners to reset the timer
   useEffect(() => {
@@ -96,10 +100,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const restoreSession = async () => {
-      const token = localStorage.getItem('access_token');
       const refresh = localStorage.getItem('refresh_token');
 
-      if (!token || !refresh) {
+      // A rotated access token may be absent or expired while the refresh
+      // token is still valid. Let apiClient refresh it once while loading /me.
+      if (!refresh) {
+        localStorage.removeItem('access_token');
         setIsLoading(false);
         return;
       }
@@ -108,40 +114,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const response = await apiClient.get('/auth/me/');
         const payload = response.data.data ?? response.data;
         setUser(payload);
-        setAccessToken(token);
+        setAccessToken(localStorage.getItem('access_token'));
         if (payload.role === 'patient' || payload.role === 'direct_patient') {
           try { setSubscription(await subscriptionAPI.getStatus()); } catch {}
         }
-      } catch (error) {
-        try {
-          const { data } = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, { refresh });
-          const newAccess = data.data?.access ?? data.access;
-          const newRefresh = data.data?.refresh ?? data.refresh;
-
-          localStorage.setItem('access_token', newAccess);
-          localStorage.setItem('refresh_token', newRefresh);
-
-          const meResponse = await apiClient.get('/auth/me/');
-          const restoredUser = meResponse.data.data ?? meResponse.data;
-          setUser(restoredUser);
-          setAccessToken(newAccess);
-          if (restoredUser.role === 'patient' || restoredUser.role === 'direct_patient') {
-            try { setSubscription(await subscriptionAPI.getStatus()); } catch {}
-          }
-        } catch {
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
-          setUser(null);
-          setAccessToken(null);
-        }
+      } catch {
+        // The API interceptor owns refresh and clears tokens only when the
+        // refresh token is rejected. Keep stored tokens on network/server
+        // errors so a temporary outage does not destroy a valid session.
+        setUser(null);
+        setAccessToken(null);
       } finally {
         setIsLoading(false);
       }
     };
 
     const handleAuthExpired = () => {
+      clearPreviousUserState();
       setUser(null);
       setAccessToken(null);
+      setSubscription(null);
       setIsLoading(false);
     };
 
@@ -152,10 +144,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       window.removeEventListener('auth-expired', handleAuthExpired);
     };
-  }, []);
+  }, [clearPreviousUserState]);
 
   const login = async (credentials: { email: string; password: string }) => {
     const data = await authAPI.login(credentials);
+    clearPreviousUserState();
     await saveTokens(data.data.access, data.data.refresh);
     
     setAccessToken(data.data.access);
@@ -266,14 +259,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     const refresh = localStorage.getItem('refresh_token');
-    const access = localStorage.getItem('access_token') || user?.accessToken;
-    if (refresh && access) {
-      await authAPI.logout(refresh);
+    try {
+      if (refresh) await authAPI.logout(refresh);
+    } catch (error) {
+      console.warn('Server logout failed; clearing the local session.', error);
+    } finally {
+      clearPreviousUserState();
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      setUser(null);
+      setAccessToken(null);
+      setSubscription(null);
     }
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    setUser(null);
-    setAccessToken(null);
     
     // Trigger auth-expired event to ensure all components update
     window.dispatchEvent(new CustomEvent('auth-expired'));
@@ -283,6 +280,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   logoutRef.current = logout;
 
   const loginWithTokens = (userData: any, accessToken: string, refreshToken?: string) => {
+    clearPreviousUserState();
+    // Several staff portals read this cached profile during routing.
+    localStorage.setItem('user', JSON.stringify(userData));
     setAccessToken(accessToken);
     localStorage.setItem('access_token', accessToken);
     

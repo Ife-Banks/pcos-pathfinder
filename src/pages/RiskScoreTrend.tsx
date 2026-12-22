@@ -13,15 +13,6 @@ import {
 
 const TEAL_PRIMARY = '#00897B';
 
-const triggerMoodPredictions = async () => {
-  await Promise.allSettled([
-    apiClient.post('/mood/predict/mental-health'),
-    apiClient.post('/mood/predict/metabolic'),
-    apiClient.post('/mood/predict/cardio-neuro'),
-    apiClient.post('/mood/predict/reproductive'),
-  ]);
-};
-
 interface PredictionRecord {
   id: string;
   risk_score: number;
@@ -37,6 +28,14 @@ interface ChartDataPoint {
   index: number;
 }
 
+interface WeekData {
+  weekStart: Date;
+  weekEnd: Date;
+  latestPrediction: PredictionRecord;
+  weekLabel: string;
+  weekNumber: number;
+}
+
 const formatDelta = (val: number | null) => {
   if (val === null) return { text: "—", color: "text-gray-400", arrow: null };
   const text = val >= 0 ? `+${val.toFixed(2)}` : val.toFixed(2);
@@ -48,6 +47,39 @@ const formatDelta = (val: number | null) => {
 const formatDateShort = (isoStr: string) => {
   const date = new Date(isoStr);
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+// Get Monday-Sunday week boundaries for a given date
+const getWeekBounds = (date: Date): { start: Date; end: Date } => {
+  const d = new Date(date); // Create a copy to avoid mutation
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday = 1, Sunday = 0
+  const start = new Date(d);
+  start.setDate(diff);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  end.setHours(23, 59, 59, 999);
+  return { start, end };
+};
+
+// Get week number within a series (for display like "Week 1", "Week 2", etc.)
+const getWeekKey = (date: Date): string => {
+  const { start } = getWeekBounds(new Date(date));
+  return start.toISOString().split('T')[0]; // YYYY-MM-DD of Monday
+};
+
+// Format week range for display (e.g., "Nov 10-16")
+const formatWeekRange = (start: Date, end: Date): string => {
+  const startMonth = start.toLocaleDateString("en-US", { month: "short" });
+  const startDay = start.getDate();
+  const endDay = end.getDate();
+  const endMonth = end.toLocaleDateString("en-US", { month: "short" });
+  
+  if (startMonth === endMonth) {
+    return `${startMonth} ${startDay}-${endDay}`;
+  }
+  return `${startMonth} ${startDay} - ${endMonth} ${endDay}`;
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -80,21 +112,35 @@ const RiskScoreTrend = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get('/predictions/comprehensive/history/');
-      const body = res.data;
-      if (body.status !== 'success') {
-        throw body;
+      const data: PredictionRecord[] = [];
+      let page = 1;
+      let hasNextPage = true;
+      while (hasNextPage) {
+        // A stalled history request must not leave the whole screen in skeletons forever.
+        const res = await apiClient.get(`/predictions/comprehensive/history/?page=${page}&page_size=100`, {
+          timeout: 20000,
+        });
+        const body = res.data;
+        if (body.status !== 'success') throw body;
+        const records = Array.isArray(body.data) ? body.data : [];
+        data.push(...records.map((r: any) => ({
+          id: r.id,
+          risk_score: Number(r.final_risk_score),
+          risk_tier: r.risk_tier ?? "unknown",
+          computed_at: r.computed_at,
+          data_completeness_pct: r.data_completeness_pct,
+        })).filter(record =>
+          Number.isFinite(record.risk_score) &&
+          !!record.computed_at &&
+          Number.isFinite(new Date(record.computed_at).getTime())
+        ));
+        hasNextPage = Boolean(body.meta?.next);
+        // Guard against a malformed pagination response repeatedly returning a next page.
+        if (page >= 100 && hasNextPage) {
+          throw new Error('Risk history contains too many pages to load at once.');
+        }
+        page += 1;
       }
-      const payload = body.data ?? body;
-      const data: PredictionRecord[] = Array.isArray(payload)
-        ? payload.map((r: any) => ({
-            id: r.id,
-            risk_score: r.final_risk_score ?? 0,
-            risk_tier: r.risk_tier ?? "unknown",
-            computed_at: r.computed_at,
-            data_completeness_pct: r.data_completeness_pct,
-          }))
-        : [];
       setHistory(data);
     } catch (err: any) {
       if (err?.response?.status === 401 || err?.status === 401) {
@@ -103,43 +149,81 @@ const RiskScoreTrend = () => {
         navigate('/login');
         return;
       }
-      setError('Unable to load risk trend data.');
+      setError(err?.code === 'ECONNABORTED'
+        ? 'Loading risk history took too long. Check your connection and try again.'
+        : 'Unable to load risk trend data. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
   }, [navigate]);
 
   useEffect(() => {
-    triggerMoodPredictions().then(() => fetchHistory());
+    fetchHistory();
   }, [fetchHistory]);
 
+  // Sort predictions by date for processing
   const sorted = [...history].sort(
     (a, b) => new Date(a.computed_at).getTime() - new Date(b.computed_at).getTime()
   );
 
-  const latest = sorted.length > 0 ? sorted[sorted.length - 1] : null;
-  const previous = sorted.length > 1 ? sorted[sorted.length - 2] : null;
-  const oldest = sorted.length > 0 ? sorted[0] : null;
+  // Group predictions by week and get latest per week
+  const weeklyData = (() => {
+    const weekMap = new Map<string, { start: Date; end: Date; predictions: PredictionRecord[] }>();
+    
+    sorted.forEach(p => {
+      const date = new Date(p.computed_at);
+      const weekKey = getWeekKey(date);
+      const { start, end } = getWeekBounds(date);
+      
+      if (!weekMap.has(weekKey)) {
+        weekMap.set(weekKey, { start, end, predictions: [] });
+      }
+      weekMap.get(weekKey)!.predictions.push(p);
+    });
+    
+    // Convert to array, sort by week start, get latest prediction per week
+    const weeks = Array.from(weekMap.entries())
+      .map(([key, data]) => {
+        const latestInWeek = data.predictions.reduce((latest, current) => {
+          return new Date(current.computed_at) > new Date(latest.computed_at) ? current : latest;
+        });
+        return {
+          weekStart: data.start,
+          weekEnd: data.end,
+          latestPrediction: latestInWeek,
+          weekLabel: formatWeekRange(data.start, data.end),
+          weekKey: key,
+        };
+      })
+      .sort((a, b) => a.weekStart.getTime() - b.weekStart.getTime());
+    
+    // Assign week numbers (1-indexed from oldest to newest)
+    return weeks.map((w, i) => ({ ...w, weekNumber: i + 1 }));
+  })();
 
-  const currentScore = latest?.risk_score ?? null;
+  const latest = weeklyData.length > 0 ? weeklyData[weeklyData.length - 1] : null;
+  const previous = weeklyData.length > 1 ? weeklyData[weeklyData.length - 2] : null;
+  const oldest = weeklyData.length > 0 ? weeklyData[0] : null;
+
+  const currentScore = latest?.latestPrediction?.risk_score ?? null;
   const vsLastWeek = latest && previous
-    ? latest.risk_score - previous.risk_score
+    ? latest.latestPrediction.risk_score - previous.latestPrediction.risk_score
     : null;
   const eightWeekDelta = latest && oldest
-    ? latest.risk_score - oldest.risk_score
+    ? latest.latestPrediction.risk_score - oldest.latestPrediction.risk_score
     : null;
 
   const currentDelta = formatDelta(vsLastWeek);
   const overallDelta = formatDelta(eightWeekDelta);
 
-  const chartData: ChartDataPoint[] = sorted.map((p, i) => ({
-    date: formatDateShort(p.computed_at),
-    score: p.risk_score,
-    tier: p.risk_tier,
+  const chartData: ChartDataPoint[] = weeklyData.map((w, i) => ({
+    date: w.weekLabel,
+    score: w.latestPrediction.risk_score,
+    tier: w.latestPrediction.risk_tier,
     index: i,
   }));
 
-  const weekCount = history.length;
+  const weekCount = weeklyData.length;
   const subtitle = weekCount === 0
     ? "8-week history"
     : weekCount === 1
@@ -169,6 +253,13 @@ const RiskScoreTrend = () => {
               Retry
             </Button>
           </div>
+        )}
+
+        {loading && (
+          <p className="flex items-center gap-2 text-sm text-gray-600" role="status" aria-live="polite">
+            <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+            Loading your risk history…
+          </p>
         )}
 
         <div className="grid grid-cols-3 gap-3">
@@ -213,7 +304,7 @@ const RiskScoreTrend = () => {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                 <Card className="border border-gray-200">
                   <CardContent className="p-3 text-center">
-                    <p className="text-xs text-gray-500 mb-1">8-wk Δ</p>
+                    <p className="text-xs text-gray-500 mb-1">Since first</p>
                     <div
                       className="flex items-center justify-center gap-0.5"
                       style={{ color: overallDelta.color }}
@@ -237,7 +328,7 @@ const RiskScoreTrend = () => {
             <CardContent className="p-4 pt-5">
               {loading ? (
                 <div className="h-[220px] bg-gray-100 rounded animate-pulse" />
-              ) : sorted.length === 0 ? (
+              ) : weeklyData.length === 0 ? (
                 <div className="h-[220px] flex flex-col items-center justify-center text-center px-4">
                   <p className="text-sm text-gray-600 mb-1">
                     Not enough data yet.
@@ -339,23 +430,25 @@ const RiskScoreTrend = () => {
                     </div>
                   </div>
                 ))
-              : sorted.length === 0 && !loading ? (
+              : weeklyData.length === 0 && !loading ? (
                 <p className="text-sm text-gray-400 text-center py-4">
                   No weekly data yet.
                 </p>
               ) : (
-                [...sorted].reverse().map((record, revIdx) => {
-                  const originalIdx = sorted.length - 1 - revIdx;
-                  const prevRecord =
-                    originalIdx > 0 ? sorted[originalIdx - 1] : null;
+                [...weeklyData].reverse().map((week, revIdx) => {
+                  const originalIdx = weeklyData.length - 1 - revIdx;
+                  const prevWeek =
+                    originalIdx > 0 ? weeklyData[originalIdx - 1] : null;
                   const delta =
-                    prevRecord ? record.risk_score - prevRecord.risk_score : null;
+                    prevWeek
+                      ? week.latestPrediction.risk_score -
+                        prevWeek.latestPrediction.risk_score
+                      : null;
                   const formattedDelta = formatDelta(delta);
-                  const weekLabel = `W${sorted.length - revIdx}`;
 
                   return (
                     <motion.div
-                      key={record.id}
+                      key={week.weekKey}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.2 + revIdx * 0.04 }}
@@ -383,15 +476,15 @@ const RiskScoreTrend = () => {
                                 : { color: "#9CA3AF" }
                             }
                           >
-                            {weekLabel}
+                            W{week.weekNumber}
                           </span>
                         </div>
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900">
-                            {formatDateShort(record.computed_at)}
+                            {week.weekLabel}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Score: {record.risk_score.toFixed(2)}
+                            Score: {week.latestPrediction.risk_score.toFixed(2)}
                           </p>
                         </div>
                         {delta !== null ? (

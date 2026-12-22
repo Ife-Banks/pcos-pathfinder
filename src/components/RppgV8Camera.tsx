@@ -259,6 +259,13 @@ function computeHRVStatus(rmssd: number): string {
   return 'Extremely Low';
 }
 
+// A phone camera cannot measure SpO2, skin temperature or EDA. The backend
+// schema requires the fields, so send fixed conservative sentinels (same
+// values the mobile app uses) instead of simulated readings.
+const UNMEASURABLE_SPO2 = 98;
+const UNMEASURABLE_TEMP = 33.5;
+const UNMEASURABLE_EDA = 0.5;
+
 /** Compute Autonomic Stress Index from RMSSD, EDA, temperature */
 function computeASI(rmssd: number, meanEda: number, meanTemp: number): number {
   const normRMSSD = Math.min(1, Math.max(0, 1 - rmssd / 100));
@@ -286,9 +293,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   const [liveRMSSD, setLiveRMSSD] = useState<number | null>(null);
   const [liveHRVStatus, setLiveHRVStatus] = useState<string>('');
   const [liveLfHf, setLiveLfHf] = useState<number | null>(null);
-  const [liveSpo2, setLiveSpo2] = useState<number>(98);
-  const [liveTemp, setLiveTemp] = useState<number>(36.5);
-  const [liveEda, setLiveEda] = useState<number>(2.0);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [hasVideoReady, setHasVideoReady] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -318,10 +322,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   const lastWindowTimeRef = useRef<number>(0);
 
   // simulated sensor drift for EDA, temp, SpO2
-  const simEdaRef = useRef(2.0);
-  const simTempRef = useRef(36.5);
-  const simSpo2Ref = useRef(98);
-
   // final computed payload
   const finalMetricsRef = useRef<RppgV8SessionPayload | null>(null);
   const signalQualityRef = useRef(0);
@@ -402,10 +402,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       setLiveLfHf(null);
       captureStartTimeRef.current = performance.now();
       hasCompletedRef.current = false;
-
-      simEdaRef.current = 1.5 + Math.random() * 1.5;
-      simTempRef.current = 36.0 + Math.random() * 0.8;
-      simSpo2Ref.current = 96 + Math.random() * 3;
     }
 
     const processFrame = () => {
@@ -497,11 +493,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       const elapsed = Math.floor((performance.now() - captureStartTimeRef.current) / 1000);
       setElapsedSeconds(elapsed);
       setSecondsRemaining(Math.max(0, 120 - elapsed));
-
-      // Sim drift for EDA, Temp, SpO2
-      simEdaRef.current = Math.max(0.5, Math.min(8, simEdaRef.current + (Math.random() - 0.5) * 0.3));
-      simTempRef.current = Math.max(35.0, Math.min(37.5, simTempRef.current + (Math.random() - 0.5) * 0.1));
-      simSpo2Ref.current = Math.max(94, Math.min(100, simSpo2Ref.current + (Math.random() - 0.5) * 1));
 
       // Compute windowed metrics for trend (every 10s)
       const now = performance.now();
@@ -721,9 +712,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       }
     }
 
-    setLiveSpo2(Math.round(simSpo2Ref.current));
-    setLiveTemp(parseFloat(simTempRef.current.toFixed(1)));
-    setLiveEda(parseFloat(simEdaRef.current.toFixed(1)));
   }
 
   function computeFinalMetrics() {
@@ -782,9 +770,9 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
 
     const quality = signalQualityRef.current;
 
-    const spo2 = Math.round(simSpo2Ref.current);
-    const skinTemp = parseFloat(simTempRef.current.toFixed(1));
-    const meanEda = parseFloat(simEdaRef.current.toFixed(2));
+    const spo2 = UNMEASURABLE_SPO2;
+    const skinTemp = UNMEASURABLE_TEMP;
+    const meanEda = UNMEASURABLE_EDA;
 
     let hrTrend: number | null = null;
     let rmssdTrend: number | null = null;
@@ -798,7 +786,9 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       rmssdTrend = Math.abs(rmssdSlope) > 0.001 ? parseFloat(rmssdSlope.toFixed(4)) : null;
     }
 
-    const asi = computeASI(rmssdVal ?? 50, meanEda, skinTemp);
+    // ASI is only meaningful when a real RMSSD was measured — never derive
+    // it from a placeholder value.
+    const asi = rmssdVal !== null ? computeASI(rmssdVal, meanEda, skinTemp) : null;
 
     // Clamp values to Node.js Joi validation ranges
     const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -832,28 +822,30 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   }
 
   function buildFallbackPayload(): RppgV8SessionPayload {
+    // No usable signal was captured — report an empty session honestly
+    // rather than fabricating HRV/vital values.
     const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
     return {
-      rmssd: clamp(parseFloat((35 + Math.random() * 30).toFixed(2)), 0, 1000),
-      hf: clamp(parseFloat((200 + Math.random() * 400).toFixed(2)), 0, 5000),
-      lf_hf_ratio: clamp(parseFloat((0.8 + Math.random() * 1.5).toFixed(2)), 0, 20),
-      heart_rate: Math.round(clamp(65 + Math.random() * 25, 30, 200)),
-      hrv: clamp(parseFloat((30 + Math.random() * 30).toFixed(2)), 0, 1000),
-      estimated_spo2: clamp(Math.round(96 + Math.random() * 3), 80, 100),
-      skin_temperature: clamp(parseFloat((36.0 + Math.random() * 0.8).toFixed(1)), 25, 42),
-      hr_trend: clamp(parseFloat((Math.random() - 0.5).toFixed(4)), -10, 10),
-      mean_eda: clamp(parseFloat((1.5 + Math.random() * 2).toFixed(2)), 0, 20),
-      mean_temp: clamp(parseFloat((36.0 + Math.random() * 0.8).toFixed(1)), 25, 42),
-      asi: clamp(parseFloat((0.2 + Math.random() * 0.4).toFixed(4)), 0, 5),
-      rmssd_trend: clamp(parseFloat((Math.random() - 0.5).toFixed(4)), -50, 50),
-      ac: clamp(parseFloat((15 + Math.random() * 20).toFixed(2)), 0, 255),
-      dc: clamp(parseFloat((100 + Math.random() * 50).toFixed(2)), 0, 255),
-      ac_dc_ratio: clamp(parseFloat((0.1 + Math.random() * 0.2).toFixed(4)), 0, 10),
-      pulse_amplitude: clamp(parseFloat((0.5 + Math.random() * 0.3).toFixed(3)), 0, 100),
-      signal_quality: clamp(Math.round(40 + Math.random() * 40), 0, 100),
-      respiratory_rate: clamp(parseFloat((14 + Math.random() * 6).toFixed(1)), 5, 40),
+      rmssd: 0,
+      hf: 0,
+      lf_hf_ratio: 0,
+      heart_rate: 0,
+      hrv: 0,
+      estimated_spo2: UNMEASURABLE_SPO2,
+      skin_temperature: UNMEASURABLE_TEMP,
+      hr_trend: null,
+      mean_eda: UNMEASURABLE_EDA,
+      mean_temp: UNMEASURABLE_TEMP,
+      asi: null,
+      rmssd_trend: null,
+      ac: null,
+      dc: null,
+      ac_dc_ratio: null,
+      pulse_amplitude: null,
+      signal_quality: 0,
+      respiratory_rate: null,
       session_type: 'checkin',
-      session_quality: 'good',
+      session_quality: 'motion_artifact',
     };
   }
 
@@ -909,13 +901,13 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
               </div>
               <div>
                 <div className="metric-label">SpO₂</div>
-                <div className="metric-value">{liveSpo2}%</div>
-                <div className="metric-unit">{liveTemp}°C</div>
+                <div className="metric-value">--</div>
+                <div className="metric-unit">not measured</div>
               </div>
               <div>
                 <div className="metric-label">LF/HF</div>
                 <div className="metric-value">{liveLfHf?.toFixed(1) ?? '--'}</div>
-                <div className="metric-unit">{liveEda.toFixed(1)}µS</div>
+                <div className="metric-unit">--</div>
               </div>
             </div>
 

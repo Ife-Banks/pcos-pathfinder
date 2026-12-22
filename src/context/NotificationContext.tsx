@@ -6,8 +6,7 @@ import { notificationAPI } from '@/services/notificationService';
 import { AppNotification, WSMessage } from '@/types/notifications';
 
 const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || 'wss://ai-mshm-backend-d47t.onrender.com/ws/notifications';
-// const WS_ENABLED = import.meta.env.VITE_WS_ENABLED !== 'false'; // WebSockets enabled by default
-const WS_ENABLED = import.meta.env.VITE_WS_ENABLED === 'true'; // Only enable when explicitly set to 'true'
+const WS_ENABLED = import.meta.env.VITE_WS_ENABLED !== 'false'; // WebSockets enabled by default; set 'false' to disable
 
 // Render wake-up and retry management
 const RECONNECT_DELAYS = [3000, 6000, 12000, 24000, 48000]; // 3s, 6s, 12s, 24s, 48s

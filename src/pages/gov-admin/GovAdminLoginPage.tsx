@@ -11,6 +11,7 @@ import { Loader2, Eye, EyeOff, Mail, Lock, Shield, ArrowLeft } from "lucide-reac
 import { useAuth } from "@/context/AuthContext";
 import { govAdminAPI } from "@/services/govAdminService";
 import { Logo } from "@/components/Logo";
+import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const GOV_ROLES = ["lga_admin", "state_admin", "sth_admin", "stth_admin"];
 
@@ -58,14 +59,7 @@ const GovAdminLoginPage = () => {
       }
     } catch (err: any) {
       console.error('[GovAdminLogin] Error:', err);
-      const respData = err.response?.data;
-      const message =
-        respData?.detail ||
-        respData?.message ||
-        (typeof respData === 'string' ? respData : null) ||
-        err.message ||
-        "Login failed";
-      setError(message);
+      setError(getLoginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

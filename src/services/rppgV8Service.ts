@@ -139,18 +139,8 @@ export const rppgV8Service = {
     return ensureSuccess(res.data);
   },
 
-  predictRisk: async (domain: string): Promise<{ success: boolean; data: RppgV8RiskResult }> => {
-    const res = await apiClient.post(`${BASE}/predict/risk`, { domain });
-    return ensureSuccess(res.data);
-  },
-
   predictMood: async (): Promise<{ success: boolean; data: RppgV8MoodResult }> => {
     const res = await apiClient.post(`${BASE}/predict/mood`);
-    return ensureSuccess(res.data);
-  },
-
-  predictDL: async (target: string): Promise<{ success: boolean; data: RppgV8DLResult }> => {
-    const res = await apiClient.post(`${BASE}/predict/dl`, { target });
     return ensureSuccess(res.data);
   },
 

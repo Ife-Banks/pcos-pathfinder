@@ -9,11 +9,12 @@ import {
   Ruler,
   Scale,
   Activity,
-  Watch,
   Settings,
   ChevronRight,
   Shield,
   Bell,
+  Building2,
+  FlaskConical,
   Smartphone,
   Loader2,
   Heart,
@@ -54,6 +55,7 @@ import { checkinService } from "@/services/checkinService";
 import { toast } from "@/hooks/use-toast";
 import { authAPI } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
+import { useOnboarding } from "@/context/OnboardingContext";
 
 const TEAL = '#00897B';
 
@@ -89,19 +91,6 @@ const nationalityLabels: Record<string, string> = {
 };
 
 
-
-const formatRelativeSync = (isoStr: string | null) => {
-  if (!isoStr) return "Never";
-  const diff = Date.now() - new Date(isoStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days === 1) return "Yesterday";
-  return `${days}d ago`;
-};
 
 const getBmiStatus = (bmi: number | null) => {
   if (bmi === null) return { label: "Unknown", bg: "bg-gray-100", text: "text-gray-500" };
@@ -141,7 +130,8 @@ const CompletenessRing = ({ percent }: { percent: number }) => {
 
 const MyProfileScreen = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, refreshUser } = useAuth();
+  const { profile: onboardingProfile } = useOnboarding();
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -167,6 +157,7 @@ const MyProfileScreen = () => {
 
   // Profile editing state
   const [editingProfile, setEditingProfile] = useState(false);
+  const [showDemographics, setShowDemographics] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editForm, setEditForm] = useState({
     full_name: "",
@@ -321,7 +312,7 @@ const MyProfileScreen = () => {
     setSavingProfile(true);
     try {
       const payload: Record<string, any> = {};
-      if (editForm.full_name.trim()) payload.full_name = editForm.full_name.trim();
+      const fullName = editForm.full_name.trim();
       if (editForm.gender) payload.gender = editForm.gender;
       if (editForm.nationality) payload.nationality = editForm.nationality;
       if (editForm.ethnicity) payload.ethnicity = editForm.ethnicity;
@@ -331,7 +322,14 @@ const MyProfileScreen = () => {
       if (editForm.weight_kg) payload.weight_kg = parseFloat(editForm.weight_kg);
       if (editForm.blood_group) payload.blood_group = editForm.blood_group;
       if (editForm.genotype) payload.genotype = editForm.genotype;
-      await settingsService.updateProfile(payload);
+      // full_name lives on the User record (/auth/me/), not OnboardingProfile —
+      // sending it to /onboarding/profile/update/ writes a stale duplicate that
+      // auth/me never sees. Split the writes so both stores stay correct.
+      if (fullName) await authAPI.updateMe({ full_name: fullName });
+      if (Object.keys(payload).length > 0) {
+        await settingsService.updateProfile(payload);
+      }
+      await refreshUser();
       toast({ title: "Profile updated", description: "Your profile has been saved." });
       setEditingProfile(false);
       await fetchData();
@@ -364,10 +362,28 @@ const MyProfileScreen = () => {
   const overall = Math.round((profileCompleteness + clinicalCompleteness + wearableCompleteness + checkinCompleteness) / 4);
 
   const quickLinks = [
-    { icon: Bell, label: "Notification Settings", route: "/settings/notifications" },
-    { icon: Shield, label: "Data & Privacy", route: "/settings/privacy" },
-    { icon: Smartphone, label: "Connected Devices", route: "/settings/devices" },
-    { icon: Lock, label: "Change Password", onClick: () => setShowPasswordModal(true) },
+    { icon: Bell, label: "Notification Settings", route: "/settings/notifications", description: "Reminders & alert preferences" },
+    { icon: Shield, label: "Privacy & Data", route: "/settings/privacy", description: "Manage privacy and data sharing" },
+    { icon: Smartphone, label: "Connected Devices", route: "/settings/devices", description: "Manage your wearables" },
+  ];
+
+  const accountLinks = [
+    {
+      icon: User,
+      label: "Edit Profile",
+      description: userProfile?.full_name || "Update your personal details",
+      onClick: () => {
+        setShowDemographics(true);
+        startEditProfile();
+        document.getElementById("patient-demographics")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    },
+    {
+      icon: Lock,
+      label: "Change Password",
+      description: "Update your account password",
+      onClick: () => setShowPasswordModal(true),
+    },
   ];
 
   const categories = [
@@ -499,28 +515,89 @@ const MyProfileScreen = () => {
             )}
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider">
-                  Demographics
-                </h3>
-                {!editingProfile ? (
-                  <button onClick={startEditProfile} className="flex items-center gap-1 text-xs font-medium" style={{ color: TEAL }}>
-                    <Pencil className="h-3 w-3" /> Edit
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <button onClick={cancelEditProfile} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
-                    <button onClick={saveEditProfile} disabled={savingProfile} className="flex items-center gap-1 text-xs font-medium text-white px-2.5 py-1 rounded-lg" style={{ backgroundColor: TEAL }}>
-                      {savingProfile ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save
-                    </button>
-                  </div>
-                )}
-              </div>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Account
+              </h3>
               <Card className="border border-gray-200">
-                <CardContent className="p-4">
+                <CardContent className="p-0 divide-y divide-gray-100">
+                  {accountLinks.map((link) => (
+                    <button
+                      key={link.label}
+                      type="button"
+                      onClick={link.onClick}
+                      className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="h-11 w-11 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                        <link.icon className="h-5 w-5 text-blue-700" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display font-semibold text-sm text-gray-900">{link.label}</p>
+                        <p className="text-xs text-gray-500 mt-0.5 truncate">{link.description}</p>
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-gray-500 shrink-0" />
+                    </button>
+                  ))}
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+                Health Data
+              </h3>
+              <Card className="border border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => navigate("/onboarding/step/7a")}
+                  className="w-full flex items-center gap-3 p-4 text-left border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                >
+                  <div className="h-11 w-11 rounded-xl bg-green-50 flex items-center justify-center shrink-0">
+                    <Building2 className="h-5 w-5 text-green-700" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-semibold text-sm text-gray-900">Health Centre</p>
+                    <p className="text-xs text-gray-500 mt-0.5 truncate">
+                      {onboardingProfile?.registered_hcc_detail?.name || "Manage your health centre"}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-500 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={showDemographics}
+                  id="patient-demographics"
+                  onClick={() => setShowDemographics(open => !open)}
+                  className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                >
+                  <div className="h-11 w-11 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
+                    <User className="h-5 w-5" style={{ color: TEAL }} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-semibold text-sm text-gray-900">Demographics</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Personal, physical, and health details</p>
+                  </div>
+                  <ChevronRight className={`h-5 w-5 text-gray-500 transition-transform ${showDemographics ? 'rotate-90' : ''}`} />
+                </button>
+                {showDemographics && (
+                  <div className="border-t border-gray-100">
+                    <div className="flex justify-end px-4 pt-3">
+                      {!editingProfile ? (
+                        <button onClick={startEditProfile} className="flex items-center gap-1 text-xs font-medium" style={{ color: TEAL }}>
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button onClick={cancelEditProfile} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
+                          <button onClick={saveEditProfile} disabled={savingProfile} className="flex items-center gap-1 text-xs font-medium text-white px-2.5 py-1 rounded-lg" style={{ backgroundColor: TEAL }}>
+                            {savingProfile ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <CardContent className="p-4 pt-3">
                   {editingProfile ? (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Full Name</Label>
                           <Input value={editForm.full_name} onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))} className="h-9 text-sm" />
@@ -530,7 +607,7 @@ const MyProfileScreen = () => {
                           <Input value={editForm.phone_number} onChange={e => setEditForm(p => ({ ...p, phone_number: e.target.value }))} placeholder="+234..." className="h-9 text-sm" />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Date of Birth</Label>
                           <Input type="date" value={editForm.date_of_birth} onChange={e => setEditForm(p => ({ ...p, date_of_birth: e.target.value }))} className="h-9 text-sm" />
@@ -544,7 +621,7 @@ const MyProfileScreen = () => {
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Nationality</Label>
                           <select value={editForm.nationality} onChange={e => setEditForm(p => ({ ...p, nationality: e.target.value }))} className="w-full h-9 px-3 border rounded-lg text-sm bg-white">
@@ -560,7 +637,7 @@ const MyProfileScreen = () => {
                           </select>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-xs">Height (cm)</Label>
                           <Input type="number" value={editForm.height_cm} onChange={e => setEditForm(p => ({ ...p, height_cm: e.target.value }))} placeholder="e.g. 165" className="h-9 text-sm" />
@@ -627,7 +704,7 @@ const MyProfileScreen = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-4">
+                      <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <p className="text-xs text-gray-500">Blood Group</p>
                           <p className="font-display font-semibold text-sm text-gray-900">{profileData?.blood_group || "Not set"}</p>
@@ -639,51 +716,23 @@ const MyProfileScreen = () => {
                       </div>
                     </>
                   )}
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-              <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
-                Wearable Connections
-              </h3>
-              <Card className="border border-gray-200">
-                <CardContent className="p-4">
-                  {devices.length > 0 ? (
-                    <>
-                      {devices.map((device) => (
-                        <div key={device.id} className="flex items-center gap-3 mb-3 last:mb-0">
-                          <div className="h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${TEAL}, #00695C)` }}>
-                            <Watch className="h-5 w-5 text-white" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="font-display font-semibold text-gray-900 text-sm">{device.display_name}</p>
-                            <p className="text-xs text-gray-500">Last synced {formatRelativeSync(device.last_synced_at)}</p>
-                          </div>
-                          {device.is_active && <span className="h-2 w-2 rounded-full bg-green-500" />}
-                        </div>
-                      ))}
-                      <Button
-                        variant="outline"
-                        className="w-full mt-3 rounded-lg border-gray-300"
-                        onClick={() => navigate("/settings/devices")}
-                      >
-                        Manage Devices
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm text-gray-500 text-center py-2">No devices connected</p>
-                      <Button
-                        className="w-full mt-2 rounded-lg text-white"
-                        style={{ backgroundColor: TEAL }}
-                        onClick={() => navigate("/settings/devices")}
-                      >
-                        Connect a Device
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
+                    </CardContent>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate("/lab-results")}
+                  className="w-full flex items-center gap-3 p-4 text-left border-t border-gray-100 hover:bg-gray-50 transition-colors"
+                >
+                  <div className="h-11 w-11 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                    <FlaskConical className="h-5 w-5 text-blue-700" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-semibold text-sm text-gray-900">Lab Uploads</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Upload and view lab results</p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-500 shrink-0" />
+                </button>
               </Card>
             </motion.div>
 
@@ -748,19 +797,25 @@ const MyProfileScreen = () => {
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
               <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
-                Settings
+                Preferences
               </h3>
               <Card className="border border-gray-200">
                 <CardContent className="p-0 divide-y divide-gray-100">
                   {quickLinks.map((link) => (
                     <button
                       key={link.label}
-                      onClick={() => link.onClick ? link.onClick() : navigate(link.route!)}
-                      className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors text-left"
+                      type="button"
+                      onClick={() => navigate(link.route)}
+                      className="w-full flex items-center gap-3 p-4 hover:bg-gray-50 transition-colors text-left"
                     >
-                      <link.icon className="h-5 w-5 text-gray-400" />
-                      <span className="flex-1 font-display font-medium text-gray-900 text-sm">{link.label}</span>
-                      <ChevronRight className="h-4 w-4 text-gray-400" />
+                      <div className="h-11 w-11 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                        <link.icon className="h-5 w-5 text-amber-700" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display font-semibold text-sm text-gray-900">{link.label}</p>
+                        {link.description && <p className="text-xs text-gray-500 mt-0.5 truncate">{link.description}</p>}
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-gray-500 shrink-0" />
                     </button>
                   ))}
                 </CardContent>

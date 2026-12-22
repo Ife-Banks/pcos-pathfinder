@@ -52,6 +52,21 @@ apiClient.interceptors.response.use(
 
     const originalRequest = error.config;
 
+    // Subscription enforcement: the backend middleware returns 402 with
+    // data.code === 'subscription_inactive' for lapsed patient plans.
+    // Notify the app so it can refresh subscription state and show the
+    // upgrade prompt instead of surfacing a raw API error.
+    if (error.response?.status === 402) {
+      const body = error.response?.data;
+      const code = body?.data?.code ?? body?.code;
+      if (code === 'subscription_inactive') {
+        window.dispatchEvent(
+          new CustomEvent('subscription-inactive', { detail: body?.data ?? body })
+        );
+      }
+      return Promise.reject(error);
+    }
+
     // Skip 401 interceptor for login endpoints — let the caller handle auth errors
     if (originalRequest.url?.includes('/auth/login/')) {
       return Promise.reject(error);
@@ -103,31 +118,47 @@ apiClient.interceptors.response.use(
         return apiClient.request(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        window.dispatchEvent(new CustomEvent('auth-expired'));
-        window.dispatchEvent(
-          new CustomEvent('show-toast', {
-            detail: {
-              message: 'Your session has expired. Please sign in again.',
-              type: 'warning',
-            },
-          })
-        );
+        const refreshStatus = (refreshError as AxiosError)?.response?.status;
+        const refreshWasRejected = refreshStatus === 400 || refreshStatus === 401 || refreshStatus === 403;
 
-        const currentPath = window.location.pathname;
-        if (currentPath.startsWith('/system-admin') || currentPath.startsWith('/admin')) {
-          window.location.href = '/system-admin/login';
-        } else if (currentPath.startsWith('/gov-admin')) {
-          window.location.href = '/gov-admin/login';
-        } else if (currentPath.startsWith('/clinician')) {
-          window.location.href = '/clinician/login';
-        } else if (currentPath.startsWith('/fmc')) {
-          window.location.href = '/fmc/login';
-        } else if (currentPath.startsWith('/phc')) {
-          window.location.href = '/phc/login';
+        if (refreshWasRejected) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          window.dispatchEvent(new CustomEvent('auth-expired'));
+          window.dispatchEvent(
+            new CustomEvent('show-toast', {
+              detail: {
+                message: 'Your session has expired. Please sign in again.',
+                type: 'warning',
+              },
+            })
+          );
+
+          const currentPath = window.location.pathname;
+          if (currentPath.startsWith('/system-admin') || currentPath.startsWith('/admin')) {
+            window.location.href = '/system-admin/login';
+          } else if (currentPath.startsWith('/gov-admin')) {
+            window.location.href = '/gov-admin/login';
+          } else if (currentPath.startsWith('/clinician')) {
+            window.location.href = '/clinician/login';
+          } else if (currentPath.startsWith('/fmc')) {
+            window.location.href = '/fmc/login';
+          } else if (currentPath.startsWith('/phc')) {
+            window.location.href = '/phc/login';
+          } else {
+            window.location.href = '/login';
+          }
         } else {
-          window.location.href = '/login';
+          // Network and server errors do not prove that the user's refresh
+          // token is invalid. Preserve it so the next request can recover.
+          window.dispatchEvent(
+            new CustomEvent('show-toast', {
+              detail: {
+                message: 'We could not reconnect right now. Your session is saved; please try again.',
+                type: 'warning',
+              },
+            })
+          );
         }
 
         return Promise.reject(refreshError);

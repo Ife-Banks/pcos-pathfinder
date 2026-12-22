@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowUpRight, ArrowDownRight, Minus, Info, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ArrowDownRight, Minus, Info } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { predictionService, SHAPFeature, PredictionRecord } from "@/services/predictionService";
+import { predictionService, SHAPFeature } from "@/services/predictionService";
 
 const TEAL = '#00897B';
 
@@ -13,7 +13,6 @@ const SHAPExplanationDetail = () => {
   const [loading, setLoading] = useState(true);
   const [features, setFeatures] = useState<SHAPFeature[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [predictionId, setPredictionId] = useState<string | null>(null);
 
   const fetchFeatures = useCallback(async () => {
     setLoading(true);
@@ -24,7 +23,6 @@ const SHAPExplanationDetail = () => {
       const storedId = localStorage.getItem('latest_prediction_id');
 
       if (storedId) {
-        setPredictionId(storedId);
         try {
           const featuresRes = await predictionService.getFeatures(storedId);
           const feats = featuresRes.data.features ?? [];
@@ -33,8 +31,11 @@ const SHAPExplanationDetail = () => {
             return;
           }
         } catch (featuresErr: any) {
-          // If features endpoint returns 404, features aren't available for this prediction type
-          if (featuresErr?.status !== 404) throw featuresErr;
+          // A stale ID can survive logout or account switching. Retry with the
+          // current user's latest comprehensive prediction instead.
+          if (featuresErr?.status === 401) throw featuresErr;
+          if (featuresErr?.status !== 403 && featuresErr?.status !== 404) throw featuresErr;
+          localStorage.removeItem('latest_prediction_id');
         }
       }
 
@@ -43,7 +44,6 @@ const SHAPExplanationDetail = () => {
         const comp = (await predictionService.getComprehensive()).data;
         if (comp?.id) {
           localStorage.setItem('latest_prediction_id', comp.id);
-          setPredictionId(comp.id);
           const featuresRes = await predictionService.getFeatures(comp.id);
           setFeatures(featuresRes.data.features ?? []);
           return;
@@ -59,7 +59,6 @@ const SHAPExplanationDetail = () => {
       const latestRes = await predictionService.getLatest();
       const id = latestRes.data.id;
       localStorage.setItem('latest_prediction_id', id);
-      setPredictionId(id);
       
       const featuresRes = await predictionService.getFeatures(id);
       setFeatures(featuresRes.data.features ?? []);
@@ -101,12 +100,12 @@ const SHAPExplanationDetail = () => {
       const { delta, direction } = feature.vs_last_week;
       if (direction === 'stable') return { text: 'No change', color: 'text-gray-400', icon: null };
       return {
-        text: `${delta >= 0 ? '+' : ''}${delta.toFixed(2)} vs last wk`,
+        text: feature.vs_last_week.label || `${delta >= 0 ? '+' : ''}${delta.toFixed(2)} vs last assessment`,
         color: direction === 'up' ? '#E74C3C' : TEAL,
         icon: direction === 'up' ? '↗' : '↘',
       };
     }
-    return { text: '—', color: 'text-gray-400', icon: null };
+    return { text: 'No comparison', color: 'text-gray-400', icon: null };
   };
 
   if (loading) {
@@ -118,7 +117,7 @@ const SHAPExplanationDetail = () => {
           </button>
           <div>
             <h1 className="font-display text-lg font-bold text-gray-900">Score Breakdown</h1>
-            <p className="text-xs text-gray-500">SHAP feature contributions</p>
+            <p className="text-xs text-gray-500">Feature contribution estimates</p>
           </div>
         </header>
         <div className="p-4 space-y-3">
@@ -151,7 +150,7 @@ const SHAPExplanationDetail = () => {
           </button>
           <div>
             <h1 className="font-display text-lg font-bold text-gray-900">Score Breakdown</h1>
-            <p className="text-xs text-gray-500">SHAP feature contributions</p>
+            <p className="text-xs text-gray-500">Feature contribution estimates</p>
           </div>
         </header>
         <div className="p-4 flex flex-col items-center justify-center min-h-[60vh] text-center">
@@ -180,17 +179,17 @@ const SHAPExplanationDetail = () => {
         </button>
         <div className="flex-1">
           <h1 className="font-display text-lg font-bold text-gray-900">Score Breakdown</h1>
-          <p className="text-xs text-gray-500">SHAP feature contributions</p>
+          <p className="text-xs text-gray-500">Feature contribution estimates</p>
         </div>
       </header>
 
       <div className="p-4 space-y-4">
         <div className="flex gap-4 text-xs text-gray-500">
           <span className="flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#E74C3C]" /> Increases risk
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#E74C3C]" /> Raises estimated risk
           </span>
           <span className="flex items-center gap-1">
-            <ArrowDownRight className="w-3.5 h-3.5" style={{ color: TEAL }} /> Decreases risk
+            <ArrowDownRight className="w-3.5 h-3.5" style={{ color: TEAL }} /> Lowers estimated risk
           </span>
         </div>
 
@@ -264,8 +263,7 @@ const SHAPExplanationDetail = () => {
         <div className="bg-gray-100 rounded-xl p-4 flex gap-3">
           <Info className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
           <p className="text-xs text-gray-500 leading-relaxed">
-            SHAP values show how each feature pushes the score up or down from a baseline. Larger bars = stronger contribution.
-            Week-over-week changes highlight what shifted since your last assessment.
+            These contribution estimates show how recorded inputs relate to the score. They are not validated SHAP explanations or a diagnosis. Larger bars indicate a stronger estimated contribution. Comparisons are against the previous assessment.
           </p>
         </div>
       </div>

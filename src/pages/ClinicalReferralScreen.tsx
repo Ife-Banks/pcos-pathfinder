@@ -4,40 +4,45 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   AlertTriangle,
-  Clock,
-  User,
-  Phone,
   MapPin,
   FileText,
-  Calendar,
   Shield,
   Stethoscope,
   Building2,
-  ExternalLink,
   Copy,
   Check,
-  Loader2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { predictionService, ReferralRecommendation } from "@/services/predictionService";
+import { predictionService, ComprehensivePrediction } from "@/services/predictionService";
+import { labResultService, LabResultResponse } from "@/services/labResultService";
+import { menstrualService, HistoryResponse } from "@/services/menstrualService";
+import { settingsService } from "@/services/settingsService";
+import { useAuth } from "@/context/AuthContext";
 import apiClient from "@/services/apiClient";
 import { toast } from "@/hooks/use-toast";
 
 const TEAL = '#00897B';
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  elevated:  { bg: 'bg-amber-100', text: 'text-amber-700' },
-  irregular: { bg: 'bg-orange-100', text: 'text-orange-700' },
-  normal:   { bg: 'bg-green-100', text: 'text-green-700' },
-  low:      { bg: 'bg-teal-100', text: 'text-teal-700' },
+  elevated:      { bg: 'bg-amber-100', text: 'text-amber-700' },
+  high:          { bg: 'bg-amber-100', text: 'text-amber-700' },
+  'very high':   { bg: 'bg-red-100',    text: 'text-red-700' },
+  'diabetes range': { bg: 'bg-red-100', text: 'text-red-700' },
+  'prediabetes range': { bg: 'bg-amber-100', text: 'text-amber-700' },
+  irregular:    { bg: 'bg-orange-100', text: 'text-orange-700' },
+  borderline:    { bg: 'bg-amber-100', text: 'text-amber-700' },
+  normal:        { bg: 'bg-green-100',  text: 'text-green-700' },
+  'in range':    { bg: 'bg-green-100',  text: 'text-green-700' },
+  low:           { bg: 'bg-teal-100',   text: 'text-teal-700' },
+  '—':           { bg: 'bg-gray-100',   text: 'text-gray-500' },
 };
 
 const URGENCY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Urgent:   { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-300' },
+  Urgent:   { bg: 'bg-amber-100',  text: 'text-amber-700',  border: 'border-amber-300' },
   Priority: { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-300' },
-  Routine:  { bg: 'bg-teal-100', text: 'text-teal-700', border: 'border-teal-300' },
+  Routine:  { bg: 'bg-teal-100',   text: 'text-teal-700',   border: 'border-teal-300' },
 };
 
 const TIER_TITLES: Record<string, string> = {
@@ -46,38 +51,84 @@ const TIER_TITLES: Record<string, string> = {
   Moderate: "Elevated Risk Detected",
 };
 
+const FLAG_BADGE: Record<string, string> = {
+  HIGH: 'high',
+  VERY_HIGH: 'very high',
+  LOW: 'low',
+  VERY_LOW: 'low',
+  NORMAL: 'in range',
+  BORDERLINE: 'borderline',
+  ELEVATED: 'elevated',
+  PREDIABETES_RANGE: 'prediabetes range',
+  DIABETES_RANGE: 'diabetes range',
+  CRITICAL_LOW: 'critical low',
+};
+
+interface Center {
+  name?: string;
+  code?: string;
+  state?: string;
+  lga?: string;
+}
+
+interface Finding {
+  label: string;
+  value: string;
+  status: string;
+}
+
 const ClinicalReferralScreen = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [riskTier, setRiskTier] = useState<string | null>(null);
-  const [riskScore, setRiskScore] = useState<number>(0);
-  const [referral, setReferral] = useState<ReferralRecommendation | null>(null);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
+  const [prediction, setPrediction] = useState<ComprehensivePrediction | null>(null);
+  const [latestLab, setLatestLab] = useState<LabResultResponse | null>(null);
+  const [cycleHistory, setCycleHistory] = useState<HistoryResponse['data'] | null>(null);
+  const [profile, setProfile] = useState<{ full_name?: string; age?: number | null; gender?: string | null } | null>(null);
+  const [centers, setCenters] = useState<Center[]>([]);
+  const [copied, setCopied] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [latestRes, referralRes] = await Promise.allSettled([
-        predictionService.getLatest(),
-        predictionService.getReferral(),
+      const [predRes, labRes, cycleRes, profileRes] = await Promise.allSettled([
+        predictionService.getComprehensive(),
+        labResultService.list(),
+        menstrualService.getCycleHistory(),
+        settingsService.getProfile(),
       ]);
 
-      if (latestRes.status === 'fulfilled') {
-        const latest = latestRes.value.data;
-        setRiskTier(latest.risk_tier);
-        setRiskScore(latest.risk_score);
-        localStorage.setItem('latest_risk_tier', latest.risk_tier);
-        localStorage.setItem('latest_risk_score', String(latest.risk_score));
+      if (predRes.status === 'fulfilled') {
+        setPrediction(predRes.value.data ?? null);
+      }
+      if (labRes.status === 'fulfilled' && labRes.value.length > 0) {
+        const sorted = [...labRes.value].sort((a, b) =>
+          (b.created_at || '').localeCompare(a.created_at || '')
+        );
+        setLatestLab(sorted[0]);
+      }
+      if (cycleRes.status === 'fulfilled') {
+        setCycleHistory(cycleRes.value.data ?? null);
+      }
+      if (profileRes.status === 'fulfilled') {
+        setProfile(profileRes.value.data ?? null);
       }
 
-      if (referralRes.status === 'fulfilled') {
-        setReferral(referralRes.value.data);
+      const state = user?.state_name || '';
+      if (state) {
+        try {
+          const res = await apiClient.get(`/centers/phc/?state=${encodeURIComponent(state)}`);
+          const body = res.data;
+          const list = body?.data ?? body?.results ?? [];
+          if (Array.isArray(list)) setCenters(list.slice(0, 3));
+        } catch {
+          // Centers are supplementary — referral still works without them.
+        }
       }
     } catch (err: any) {
-      if (err?.status === 401) {
+      if (err?.status === 401 || err?.response?.status === 401) {
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
         navigate('/login');
@@ -87,47 +138,11 @@ const ClinicalReferralScreen = () => {
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, user?.state_name]);
 
   useEffect(() => {
-    const storedTier = localStorage.getItem('latest_risk_tier');
-    const storedScore = localStorage.getItem('latest_risk_score');
-    if (storedTier) setRiskTier(storedTier);
-    if (storedScore) setRiskScore(Number(storedScore));
     fetchData();
   }, [fetchData]);
-
-  const handleDownloadPdf = async () => {
-    setGeneratingPdf(true);
-    try {
-      const res = await apiClient.post('/reports/generate/', { type: 'referral' });
-      const body = res.data;
-      if (body.status !== 'success') {
-        throw body;
-      }
-      const payload = body.data ?? body;
-      const pdfUrl = payload.pdf_url || payload.url;
-      if (pdfUrl) {
-        window.open(pdfUrl, '_blank');
-      } else {
-        throw new Error('No PDF URL returned');
-      }
-    } catch {
-      toast({
-        title: 'PDF generation failed',
-        description: 'Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setGeneratingPdf(false);
-    }
-  };
-
-  const copyPhone = (phone: string) => {
-    navigator.clipboard.writeText(phone.replace(/[^0-9]/g, ''));
-    setCopiedPhone(phone);
-    setTimeout(() => setCopiedPhone(null), 2000);
-  };
 
   if (loading) {
     return (
@@ -152,9 +167,10 @@ const ClinicalReferralScreen = () => {
     );
   }
 
-  const isLowOrModerate = riskTier === 'Low' || riskTier === 'Moderate';
+  const riskTier = prediction?.risk_tier ?? null;
+  const riskScore = prediction?.final_risk_score ?? 0;
 
-  if (isLowOrModerate) {
+  if (riskTier === 'Low' || riskTier === 'Moderate') {
     return (
       <div className="min-h-screen bg-gray-50">
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center gap-3">
@@ -184,58 +200,128 @@ const ClinicalReferralScreen = () => {
     );
   }
 
-  const urgency = referral?.urgency ?? 'Priority';
+  // ── Derived values ──────────────────────────────────────────────────────
+  const values = latestLab?.values ?? {};
+  const params = latestLab?.interpretation?.parameters ?? {};
+  const interp = latestLab?.interpretation ?? null;
+
+  const num = (k: string) => {
+    const v = values[k];
+    return typeof v === 'number' && isFinite(v) ? v : null;
+  };
+
+  const lh = num('lh');
+  const fsh = num('fsh');
+  const lhFsh = lh != null && fsh != null && fsh !== 0 ? lh / fsh : null;
+  const glu = num('glucose');
+  const ins = num('fasting_insulin');
+  const homaIr = glu != null && ins != null ? (glu * ins) / 405 : null;
+
+  const paramBadge = (key: string): string => {
+    const flag = params[key]?.flag;
+    return flag ? (FLAG_BADGE[flag] ?? flag.toLowerCase().replace(/_/g, ' ')) : '—';
+  };
+
+  const finding = (
+    label: string,
+    value: string,
+    statusKey: string,
+  ): Finding => ({ label, value, status: statusKey });
+
+  const keyFindings: Finding[] = [];
+  if (lhFsh != null) {
+    keyFindings.push(finding('LH/FSH Ratio', lhFsh.toFixed(2), lhFsh > 2 ? 'elevated' : 'normal'));
+  }
+  const labFindings: Array<[string, string, string, string]> = [
+    ['testosterone', 'Free Testosterone', 'pg/mL', '1'],
+    ['amh', 'AMH', 'ng/mL', '1'],
+    ['dheas', 'DHEAS', 'µg/dL', '0'],
+    ['lh', 'LH', 'IU/L', '0'],
+    ['fsh', 'FSH', 'IU/L', '0'],
+    ['glucose', 'Fasting Glucose', 'mg/dL', '0'],
+    ['fasting_insulin', 'Fasting Insulin', 'µIU/mL', '0'],
+    ['hba1c', 'HbA1c', '%', '1'],
+    ['tsh', 'TSH', 'mIU/L', '1'],
+  ];
+  for (const [key, label, unit, digits] of labFindings) {
+    const v = num(key);
+    if (v == null) continue;
+    keyFindings.push(finding(label, `${v.toFixed(Number(digits))} ${unit}`, paramBadge(key)));
+  }
+  if (homaIr != null) {
+    const flag = interp?.derived?.homa_ir?.flag;
+    const badge = flag ? (FLAG_BADGE[flag] ?? flag.toLowerCase()) : (homaIr > 2.5 ? 'elevated' : homaIr >= 1.9 ? 'borderline' : 'in range');
+    keyFindings.push(finding('HOMA-IR', homaIr.toFixed(1), badge));
+  }
+
+  const agg = cycleHistory?.aggregates;
+  if (agg && agg.n_cycles > 0) {
+    const clv = agg.mean_cycle_len;
+    keyFindings.push(finding(
+      'Avg Cycle Length',
+      `${clv.toFixed(0)} days`,
+      clv >= 21 && clv <= 35 ? 'in range' : 'irregular',
+    ));
+    if (agg.anovulatory_rate > 0) {
+      keyFindings.push(finding(
+        'Anovulatory Rate',
+        `${(agg.anovulatory_rate * 100).toFixed(0)}%`,
+        agg.anovulatory_rate > 0.3 ? 'high' : 'borderline',
+      ));
+    }
+  }
+
+  // ── Evaluations: server-suggested tests first, then standard workup ─────
+  const evaluations: string[] = [];
+  const pushEval = (s: string) => {
+    if (s && !evaluations.some(e => e.toLowerCase() === s.toLowerCase())) evaluations.push(s);
+  };
+  (interp?.suggested_tests ?? []).forEach(pushEval);
+  (interp?.patterns ?? []).forEach(p => (p.next_steps ?? []).forEach(pushEval));
+  pushEval('Pelvic ultrasound to assess ovarian morphology');
+  pushEval('Lipid profile assessment');
+
+  // ── Referral urgency & specialist ───────────────────────────────────────
+  const urgency = riskTier === 'Critical' ? 'Urgent' : riskTier === 'High' ? 'Priority' : 'Routine';
   const urgencyColors = URGENCY_COLORS[urgency] ?? URGENCY_COLORS.Priority;
-  const tierTitle = TIER_TITLES[riskTier ?? 'High'] ?? 'High Risk Detected';
+  const tierTitle = TIER_TITLES[riskTier ?? 'High'] ?? 'Elevated Risk Detected';
+  const specialist = prediction?.highest_risk_disease
+    ? 'Reproductive Endocrinologist'
+    : 'Gynecologist';
+  const specialistReason = prediction?.highest_risk_disease
+    ? `Your assessment indicates elevated ${String(prediction.highest_risk_disease).replace(/_/g, ' ').toLowerCase()} risk, which is typically evaluated by a reproductive endocrinologist.`
+    : 'Your assessment indicates findings that benefit from specialist evaluation.';
 
-  const nearbySpecialists = referral?.nearby_specialists ?? [];
+  const patientName = profile?.full_name || user?.full_name || 'Patient';
+  const patientAge = profile?.age ?? null;
+  const referralText = [
+    'CLINICAL REFERRAL REQUEST',
+    '',
+    `Patient: ${patientName}`,
+    patientAge != null ? `Age: ${patientAge}` : null,
+    user?.unique_id ? `ID: ${user.unique_id}` : null,
+    `Risk tier: ${riskTier ?? 'N/A'} (score ${riskScore.toFixed(2)})`,
+    '',
+    'Key findings:',
+    ...keyFindings.map(f => `- ${f.label}: ${f.value} (${f.status})`),
+    '',
+    'Requested evaluation:',
+    ...evaluations.slice(0, 6).map(e => `- ${e}`),
+    '',
+    'Please evaluate for underlying endocrine / gynecological causes.',
+    '',
+    'Generated by AI-MSHM — discuss with your primary care physician.',
+  ].filter((l): l is string => l !== null).join('\n');
 
-  const keyFindings = referral?.key_clinical_findings ?? [
-    { label: "LH/FSH Ratio", value: riskScore > 0 ? (2.8).toFixed(1) : "—", status: "elevated" },
-    { label: "Free Testosterone", value: riskScore > 0 ? "48 pg/mL" : "—", status: "elevated" },
-    { label: "Cycle Length", value: riskScore > 0 ? "45+ days" : "—", status: "irregular" },
-    { label: "mFG Score", value: riskScore > 0 ? "12" : "—", status: "elevated" },
-  ];
-
-  const recommendedEvaluations = referral?.recommended_evaluations ?? [
-    "Complete hormone panel (FSH, LH, testosterone, DHEA-S)",
-    "Pelvic ultrasound to assess ovarian morphology",
-    "Fasting glucose and insulin levels",
-    "Lipid profile assessment",
-  ];
-
-  const fallbackProviders = [
-    {
-      name: "Dr. Sarah Chen, MD",
-      specialty: "Reproductive Endocrinology",
-      clinic: "Women's Health Specialists",
-      address: "123 Medical Center Dr, Suite 400",
-      phone: "(555) 123-4567",
-      distance: "2.3 miles",
-      nextAvailable: "March 15, 2024",
-    },
-    {
-      name: "Dr. Michael Torres, MD",
-      specialty: "OB/GYN, PCOS Specialist",
-      clinic: "Metro Women's Care",
-      address: "456 Healthcare Blvd, Floor 2",
-      phone: "(555) 987-6543",
-      distance: "4.1 miles",
-      nextAvailable: "March 18, 2024",
-    },
-  ];
-
-  const providers = nearbySpecialists.length > 0
-    ? nearbySpecialists.map(s => ({
-        name: s.name,
-        specialty: s.specialty,
-        clinic: s.practice ?? s.specialty,
-        address: s.address,
-        phone: s.phone ?? "",
-        distance: s.distance_miles ? `${s.distance_miles} miles` : "",
-        nextAvailable: s.next_available ?? "",
-      }))
-    : fallbackProviders;
+  const copyReferral = async () => {
+    try {
+      await navigator.clipboard.writeText(referralText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy the text manually.', variant: 'destructive' });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -257,6 +343,21 @@ const ClinicalReferralScreen = () => {
           </div>
         )}
 
+        {interp?.critical_alerts && interp.critical_alerts.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border-2 border-red-300 bg-red-50">
+              <CardContent className="p-4">
+                {interp.critical_alerts.map((a, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-red-800">{a.message}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <Card className={`border-2 ${urgencyColors.border}`}>
             <CardContent className="p-4">
@@ -273,9 +374,7 @@ const ClinicalReferralScreen = () => {
                   </div>
                   <p className="font-display font-bold text-gray-900">{tierTitle}</p>
                   <p className="text-sm text-gray-500 mt-1">
-                    {referral?.recommendation_timeframe
-                      ? `Recommend consultation ${referral.recommendation_timeframe}`
-                      : 'Consultation recommended'}
+                    Consultation recommended based on your latest assessment.
                   </p>
                 </div>
               </div>
@@ -294,130 +393,102 @@ const ClinicalReferralScreen = () => {
                   <Stethoscope className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <p className="font-display font-bold text-gray-900">
-                    {referral?.recommended_specialist ?? 'Reproductive Endocrinologist'}
-                  </p>
+                  <p className="font-display font-bold text-gray-900">{specialist}</p>
                   <p className="text-xs text-gray-500">Based on your clinical profile</p>
                 </div>
               </div>
               <p className="text-sm text-gray-500 leading-relaxed bg-gray-50 rounded-lg p-3">
-                {referral?.specialist_reason
-                  ?? 'Elevated androgen levels and irregular cycles suggest PCOS requiring specialist evaluation'}
+                {specialistReason}
               </p>
             </CardContent>
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-          <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
-            Key Clinical Findings
-          </h3>
-          <Card className="border border-gray-200">
-            <CardContent className="p-4">
-              <div className="grid grid-cols-2 gap-3">
-                {keyFindings.map((finding) => {
-                  const colors = STATUS_COLORS[finding.status] ?? STATUS_COLORS.normal;
-                  return (
-                    <div key={finding.label} className="p-3 rounded-lg bg-gray-50">
-                      <p className="text-xs text-gray-500 mb-1">{finding.label}</p>
-                      <div className="flex items-center gap-2">
-                        <p className="font-display font-bold text-gray-900">{finding.value}</p>
-                        <Badge className={`text-[10px] border-0 ${colors.bg} ${colors.text}`}>
-                          {finding.status}
-                        </Badge>
+        {keyFindings.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+            <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+              Key Clinical Findings
+            </h3>
+            <Card className="border border-gray-200">
+              <CardContent className="p-4">
+                <div className="grid grid-cols-2 gap-3">
+                  {keyFindings.map((f) => {
+                    const colors = STATUS_COLORS[f.status] ?? STATUS_COLORS.normal;
+                    return (
+                      <div key={f.label} className="p-3 rounded-lg bg-gray-50">
+                        <p className="text-xs text-gray-500 mb-1">{f.label}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-display font-bold text-gray-900">{f.value}</p>
+                          <Badge className={`text-[10px] border-0 ${colors.bg} ${colors.text}`}>
+                            {f.status}
+                          </Badge>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
-            Recommended Evaluations
-          </h3>
-          <Card className="border border-gray-200">
-            <CardContent className="p-4 space-y-2.5">
-              {recommendedEvaluations.map((action, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: TEAL + '20' }}>
-                    <span className="text-xs font-bold" style={{ color: TEAL }}>{i + 1}</span>
-                  </div>
-                  <p className="text-sm text-gray-900">{action}</p>
+                    );
+                  })}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </motion.div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {evaluations.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
+              Recommended Evaluations
+            </h3>
+            <Card className="border border-gray-200">
+              <CardContent className="p-4 space-y-2.5">
+                {evaluations.map((action, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: TEAL + '20' }}>
+                      <span className="text-xs font-bold" style={{ color: TEAL }}>{i + 1}</span>
+                    </div>
+                    <p className="text-sm text-gray-900">{action}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
           <h3 className="font-display font-semibold text-xs text-gray-400 uppercase tracking-wider mb-3">
-            Nearby Specialists
+            Partner Health Centres{user?.state_name ? ` — ${user.state_name}` : ''}
           </h3>
-          <div className="space-y-3">
-            {providers.map((provider, i) => (
-              <Card key={i} className="border border-gray-200">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
-                      <User className="h-5 w-5" style={{ color: TEAL }} />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-display font-bold text-gray-900">{provider.name}</p>
-                      <p className="text-xs text-gray-500">{provider.specialty}</p>
-                    </div>
-                    {provider.distance && (
-                      <Badge className="bg-green-100 text-green-700 border-0 text-[10px]">
-                        {provider.distance}
-                      </Badge>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-gray-500">
-                      <Building2 className="h-4 w-4 shrink-0" />
-                      <span>{provider.clinic}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-500">
-                      <MapPin className="h-4 w-4 shrink-0" />
-                      <span>{provider.address}</span>
-                    </div>
-                    {provider.nextAvailable && (
-                      <div className="flex items-center gap-2 text-gray-500">
-                        <Calendar className="h-4 w-4 shrink-0" />
-                        <span>Next available: {provider.nextAvailable}</span>
+          {centers.length === 0 ? (
+            <Card className="border border-gray-200">
+              <CardContent className="p-4">
+                <p className="text-sm text-gray-500">
+                  No partner health centres found{user?.state_name ? ` in ${user.state_name}` : ''}. Your registered primary health centre can also receive this referral.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {centers.map((c, i) => (
+                <Card key={i} className="border border-gray-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                        <Building2 className="h-5 w-5" style={{ color: TEAL }} />
                       </div>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2 mt-4 pt-3 border-t border-gray-100">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 rounded-lg border-gray-300"
-                      onClick={() => copyPhone(provider.phone)}
-                    >
-                      {copiedPhone === provider.phone ? (
-                        <><Check className="h-4 w-4 mr-1.5" />Copied</>
-                      ) : (
-                        <><Phone className="h-4 w-4 mr-1.5" />{provider.phone || 'No phone'}</>
-                      )}
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="rounded-lg text-white"
-                      style={{ backgroundColor: TEAL }}
-                    >
-                      Book
-                      <ExternalLink className="h-3.5 h-3.5 ml-1.5" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      <div className="flex-1">
+                        <p className="font-display font-bold text-gray-900">{c.name ?? 'Primary Health Centre'}</p>
+                        <p className="text-xs text-gray-500">Primary Health Centre{c.code ? ` · ${c.code}` : ''}</p>
+                        {(c.lga || c.state) && (
+                          <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                            <span>{[c.lga, c.state].filter(Boolean).join(', ')}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
@@ -435,16 +506,24 @@ const ClinicalReferralScreen = () => {
               size="lg"
               className="rounded-xl text-white"
               style={{ backgroundColor: TEAL }}
-              onClick={handleDownloadPdf}
-              disabled={generatingPdf}
+              onClick={copyReferral}
             >
-              {generatingPdf ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Generating...</>
+              {copied ? (
+                <><Check className="h-4 w-4 mr-2" />Copied</>
               ) : (
-                <><FileText className="h-4 w-4 mr-2" />Download PDF</>
+                <><Copy className="h-4 w-4 mr-2" />Copy Referral</>
               )}
             </Button>
           </div>
+          <Button
+            variant="outline"
+            size="lg"
+            className="rounded-xl border-gray-300 w-full mt-3"
+            onClick={() => navigate('/clinical-summary')}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            View Clinical Summary
+          </Button>
         </motion.div>
 
         <motion.div

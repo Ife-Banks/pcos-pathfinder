@@ -390,6 +390,8 @@ const DashboardScreen = () => {
     predictions: predictionsQuery,
     checkinToday: checkinTodayQuery,
     todaySummary: todaySummaryQuery,
+    moodHistory: moodHistoryQuery,
+    moodPredictions: moodPredictionsQuery,
     morningCheckin: morningCheckinQuery,
     invalidateDashboard,
   } = useDashboardData();
@@ -425,7 +427,6 @@ const DashboardScreen = () => {
   const currentWeek = getCurrentWeekKey();
 
   const mfgComplete = isToolCompleteThisWeek('mfg');
-  const phq4Complete = isToolCompleteThisWeek('phq4');
 
   const dailyToolsComplete = isToolCompleteToday('phq4') && isToolCompleteToday('sleep');
   const dailyContinuousComplete = isToolCompleteToday('affect') && isToolCompleteToday('focus');
@@ -436,6 +437,51 @@ const DashboardScreen = () => {
   const todayData = checkinTodayQuery.data?.data || null;
   const todaySummary = todaySummaryQuery.data || null;
   const morningCheckin = morningCheckinQuery.data || null;
+
+  // HRV: prefer the quality-weighted average of today's rPPG sessions,
+  // then latest session, then check-in HRV.
+  const todayHrv = todaySummary?.hrv?.rmssd
+    ?? todaySummary?.rppg?.rmssd
+    ?? todaySummary?.checkin?.hrv_rmssd
+    ?? null;
+
+  // Mood carry-forward (parity with mobile): when today has no mood log,
+  // the cards keep showing the most recent logged day's scores.
+  const moodLogs: any[] = moodHistoryQuery.data ?? [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const moodFallback =
+    moodLogs.find((l: any) => typeof l.logDate === 'string' && l.logDate.startsWith(todayIso)) ??
+    moodLogs[0] ??
+    null;
+  const moodFallbackValence =
+    moodFallback?.affectValence ?? moodFallback?.affect_valence ?? null;
+  const moodFallbackFatigue =
+    moodFallback?.mentalFatigue ?? moodFallback?.mental_fatigue ?? null;
+
+  const moodDisplayValence =
+    todaySummary?.mood?.mood_valence ??
+    todaySummary?.mood?.affectValence ??
+    moodFallbackValence;
+  const fatigueDisplay =
+    todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0
+      ? todaySummary.checkin.fatigue_vas
+      : moodFallbackFatigue;
+
+  // Mood-model predictions (/mood/predictions/latest) — per-disease
+  // {risk_score, severity} used as fallback when the unified ensemble has
+  // no score for a condition. Mirrors the mobile dashboard's fallback chain.
+  const moodPreds: Record<string, any> = moodPredictionsQuery.data ?? {};
+  const moodRiskMetric = (key: string) => {
+    const p = moodPreds[key];
+    const score = typeof p?.risk_score === 'number' ? p.risk_score : null;
+    if (score == null) return { value: null as string | null, severity: null as string | null };
+    return {
+      value: (score * 100).toFixed(0),
+      severity: (p.severity as string) ?? getRiskSeverityLabel(score),
+    };
+  };
+  const depressionMood = moodRiskMetric('Depression');
+  const chronicStressMood = moodRiskMetric('ChronicStress');
 
   // Set loading states
   const loading = profileQuery.isLoading || predictionsQuery.isLoading || checkinTodayQuery.isLoading;
@@ -518,14 +564,6 @@ const DashboardScreen = () => {
     }
   }, []);
 
-  const getWeeklyToolsSubtitle = () => {
-    if (mfgComplete && phq4Complete) return "All tools complete this week ✓";
-    const pending = [];
-    if (!mfgComplete) pending.push('mFG');
-    if (!phq4Complete) pending.push('PHQ-4');
-    return `${pending.join(' & ')} due`;
-  };
-
   const getMfgSubtitle = () => {
     if (mfgData?.total_score !== undefined) {
       return `Score: ${mfgData.total_score}/36 · ${mfgData.hirsutism_severity || 'Normal'}`;
@@ -571,6 +609,9 @@ const DashboardScreen = () => {
 
   const morningComplete = todayData?.morning_status === 'complete';
   const eveningComplete = todayData?.evening_status === 'complete';
+  const localMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const morningWindowOpen = localMinutes >= 5 * 60 && localMinutes < 12 * 60;
+  const eveningWindowOpen = localMinutes >= 12 * 60;
   const bothComplete = morningComplete && eveningComplete;
   const missedYesterday = todayData?.missed_yesterday ?? [];
   const hasMissedYesterday = missedYesterday.length > 0;
@@ -594,9 +635,9 @@ const DashboardScreen = () => {
     });
   } else {
     quickActions.push({
-      icon: Sun, title: "Morning Check-In", subtitle: getMorningSubtitle(),
+      icon: Sun, title: "Morning Check-In", subtitle: morningWindowOpen ? getMorningSubtitle() : "Opens 5:00 AM · closes 12:00 PM",
       route: "/checkin/morning", gradient: "gradient-primary",
-      urgent: true, dotColor: todayData?.morning_status === 'in_progress' ? '#F59E0B' : '#F59E0B',
+      urgent: morningWindowOpen, dotColor: '#F59E0B', locked: !morningWindowOpen,
     });
   }
 
@@ -608,9 +649,9 @@ const DashboardScreen = () => {
     });
   } else {
     quickActions.push({
-      icon: Moon, title: "Evening Check-In", subtitle: getEveningSubtitle(),
+      icon: Moon, title: "Evening Check-In", subtitle: eveningWindowOpen ? getEveningSubtitle() : "Opens 12:00 PM · closes 11:59 PM",
       route: "/checkin/evening", gradient: "bg-teal-500",
-      urgent: true, dotColor: TEAL_PRIMARY,
+      urgent: eveningWindowOpen, dotColor: TEAL_PRIMARY, locked: !eveningWindowOpen,
     });
   }
 
@@ -653,8 +694,7 @@ const DashboardScreen = () => {
     },
     { icon: Activity, title: "Measure rPPG HRV", subtitle: "rPPG Passive Sensing (Capture Raw rPPG Signals – More than 18 physiological metrics)", route: "/rppg-passive", gradient: "bg-emerald-500", urgent: false },
     { icon: Camera, title: "Measure HRV", subtitle: "Capture heart rate variability", route: "/rppg-capture", gradient: "bg-blue-500", urgent: false },
-    { icon: BarChart3, title: "Risk Trends", subtitle: "View your history", route: "/risk-trend", gradient: "gradient-clinical", urgent: false },
-    { icon: ClipboardCheck, title: "Weekly Tools", subtitle: getWeeklyToolsSubtitle(), route: "/weekly-tools", gradient: "gradient-primary", urgent: !mfgComplete || !phq4Complete }
+    { icon: BarChart3, title: "Risk Trends", subtitle: "View your history", route: "/risk-trend", gradient: "gradient-clinical", urgent: false }
   );
 
   const riskTier = prediction ? getRiskTier(prediction.risk_score) : null;
@@ -676,14 +716,14 @@ const DashboardScreen = () => {
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4"
+        className="sticky top-0 z-10 bg-white/90 backdrop-blur-lg border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4"
       >
-        <div className="flex items-center justify-between max-w-4xl mx-auto">
-          <div className="flex items-center gap-3">
-            <img src={logo} alt="AI-MSHM" className="h-10 w-10" />
-            <div>
+        <div className="flex items-center justify-between gap-2 max-w-4xl mx-auto min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <img src={logo} alt="AI-MSHM" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" />
+            <div className="min-w-0">
               <p className="text-sm text-gray-600 font-medium">{greeting}</p>
-              <p className="font-display font-bold text-gray-900 text-lg">
+              <p className="font-display font-bold text-gray-900 text-base sm:text-lg truncate max-w-[52vw] sm:max-w-none">
                 {loading ? (
                   <span className="h-5 w-28 bg-gray-200 rounded animate-pulse inline-block" />
                 ) : (
@@ -695,7 +735,7 @@ const DashboardScreen = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setIsNotificationPanelOpen(true)}
               className="relative h-9 w-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors"
@@ -758,7 +798,7 @@ const DashboardScreen = () => {
         </div>
       </motion.header>
       <TrialBanner />
-      <div className="flex-1 px-6 py-6 max-w-4xl mx-auto w-full space-y-6">
+      <div className="flex-1 px-4 sm:px-6 py-4 sm:py-6 pb-6 max-w-4xl mx-auto w-full space-y-5 sm:space-y-6">
         {(profileQuery.isFetching || predictionsQuery.isFetching) && (
           <div className="flex items-center justify-center py-2">
             <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
@@ -1281,7 +1321,7 @@ const DashboardScreen = () => {
                 transition={{ delay: 0.4 + i * 0.08 }}
                 onClick={() => {
                   if (action.locked) {
-                    toast({ title: "Evening check-in opens at 12:00 PM" });
+                    toast({ title: action.route.includes('morning') ? "Morning check-in is open from 5:00 AM to 12:00 PM" : "Evening check-in is open from 12:00 PM to 11:59 PM" });
                     return;
                   }
                   navigate(action.route);
@@ -1320,23 +1360,23 @@ const DashboardScreen = () => {
           <div className="grid grid-cols-3 gap-3">
             <MetricCard
               icon={Heart}
-              value={todaySummary?.rppg?.rmssd ? todaySummary.rppg.rmssd.toFixed(0) : (todaySummary?.checkin?.hrv_rmssd ? todaySummary.checkin.hrv_rmssd.toFixed(0) : null)}
+              value={todayHrv !== null ? todayHrv.toFixed(0) : null}
               label="HRV"
-              severity={todaySummary?.rppg?.rmssd ? getHrvLabel(todaySummary.rppg.rmssd) : (todaySummary?.checkin?.hrv_rmssd ? getHrvLabel(todaySummary.checkin.hrv_rmssd) : null)}
+              severity={todayHrv !== null ? getHrvLabel(todayHrv) : null}
               iconColor="text-teal-500"
             />
             <MetricCard
               icon={Sun}
-              value={todaySummary?.mood?.mood_valence ? todaySummary.mood.mood_valence.toFixed(0) : (todaySummary?.mood?.affectValence ? todaySummary.mood.affectValence.toFixed(0) : null)}
+              value={moodDisplayValence != null ? Number(moodDisplayValence).toFixed(0) : null}
               label="Mood"
-              severity={todaySummary?.mood?.mood_valence ? getMoodLabel(todaySummary.mood.mood_valence) : (todaySummary?.mood?.affectValence ? getMoodLabel(todaySummary.mood.affectValence) : null)}
+              severity={moodDisplayValence != null ? getMoodLabel(Number(moodDisplayValence)) : null}
               iconColor="text-purple-500"
             />
             <MetricCard
               icon={TrendingUp}
-              value={todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0 ? todaySummary.checkin.fatigue_vas.toFixed(1) : morningComplete ? '✓' : null}
+              value={fatigueDisplay != null ? Number(fatigueDisplay).toFixed(1) : morningComplete ? '✓' : null}
               label="Fatigue"
-              severity={todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0 ? getFatigueLabel(todaySummary.checkin.fatigue_vas) : null}
+              severity={fatigueDisplay != null ? getFatigueLabel(Number(fatigueDisplay)) : null}
               iconColor="text-amber-500"
             />
             <MetricCard
@@ -1353,9 +1393,9 @@ const DashboardScreen = () => {
             />
             <MetricCard
               icon={Brain}
-              value={prediction?.unified_disease_scores?.ChronicStress ? (prediction.unified_disease_scores.ChronicStress.unified_score * 100).toFixed(0) : todaySummary?.mood_chronic_stress ? (todaySummary.mood_chronic_stress * 100).toFixed(0) : null}
+              value={prediction?.unified_disease_scores?.ChronicStress ? (prediction.unified_disease_scores.ChronicStress.unified_score * 100).toFixed(0) : chronicStressMood.value ?? (todaySummary?.mood_chronic_stress ? (todaySummary.mood_chronic_stress * 100).toFixed(0) : null)}
               label="Chronic Stress"
-              severity={prediction?.unified_disease_scores?.ChronicStress?.severity || (todaySummary?.mood_chronic_stress ? getRiskSeverityLabel(todaySummary.mood_chronic_stress) : null)}
+              severity={prediction?.unified_disease_scores?.ChronicStress?.severity || chronicStressMood.severity || (todaySummary?.mood_chronic_stress ? getRiskSeverityLabel(todaySummary.mood_chronic_stress) : null)}
             />
             {isMale ? (
               <MetricCard
@@ -1374,9 +1414,9 @@ const DashboardScreen = () => {
             )}
             <MetricCard
               icon={Frown}
-              value={prediction?.unified_disease_scores?.Depression ? (prediction.unified_disease_scores.Depression.unified_score * 100).toFixed(0) : null}
+              value={prediction?.unified_disease_scores?.Depression ? (prediction.unified_disease_scores.Depression.unified_score * 100).toFixed(0) : depressionMood.value}
               label="Depression"
-              severity={prediction?.unified_disease_scores?.Depression?.severity || null}
+              severity={prediction?.unified_disease_scores?.Depression?.severity || depressionMood.severity}
             />
           </div>
 
@@ -1422,20 +1462,20 @@ const DashboardScreen = () => {
         </motion.div>
       </div>
 
-      <nav className="sticky bottom-0 bg-white/90 backdrop-blur-lg border-t border-gray-200 px-6 py-3">
+      <nav className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-lg border-t border-gray-200 px-1 sm:px-6 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-around max-w-4xl mx-auto">
           {navItems.map((item) => (
             <button
               key={item.label}
               onClick={() => navigate(item.route)}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-150 ${
+              className={`flex flex-col items-center gap-1 px-1.5 sm:px-3 py-1.5 rounded-xl transition-all duration-150 min-w-0 flex-1 sm:flex-none ${
                 item.active
                   ? "text-teal-800 bg-teal-100/70"
                   : "text-gray-600 hover:text-teal-800 hover:bg-teal-100"
               }`}
             >
-              <item.icon className="h-6 w-6" />
-              <span className="text-xs font-display font-extrabold">{item.label}</span>
+              <item.icon className="h-5 w-5 sm:h-6 sm:w-6" />
+              <span className="text-[10px] sm:text-xs font-display font-extrabold leading-tight">{item.label}</span>
               {item.active && <div className="h-0.5 w-4 rounded-full" style={{ backgroundColor: TEAL_PRIMARY }} />}
             </button>
           ))}

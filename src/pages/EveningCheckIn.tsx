@@ -59,11 +59,10 @@ const EveningCheckInFemale = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Check if evening check-in should be blocked
-  const isMorningComplete = todayStatus?.morning_status === 'complete';
+  // Evening is available based on the clock, regardless of morning completion.
   const currentHour = new Date().getHours();
   const isPastNoon = currentHour >= 12;
-  const isBlocked = !isMorningComplete || !isPastNoon;
+  const isBlocked = !isPastNoon;
 
   const [breastLeft, setBreastLeft] = useState(0);
   const [breastRight, setBreastRight] = useState(0);
@@ -898,9 +897,7 @@ const EveningCheckInFemale = () => {
       </div>
       <h3 className="text-lg font-bold text-gray-900 mb-2">Evening Check-In Not Available</h3>
       <p className="text-sm text-gray-500 mb-4">
-        {!isMorningComplete
-          ? 'Please complete your morning check-in first.'
-          : 'Evening check-in is available after 12:00 PM.'}
+        Evening check-in is available from 12:00 PM until 11:59 PM.
       </p>
       <Button
         onClick={() => navigate('/dashboard')}
