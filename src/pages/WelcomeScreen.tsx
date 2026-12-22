@@ -988,6 +988,27 @@ const PORTAL_CATEGORIES: Record<string, { title: string; subtitle: string; icon:
   },
 };
 
+const LINKEDIN_ICON =
+  "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z";
+
+const SOCIAL_LINKS: { label: string; href: string; icon?: string; svg?: string }[] = [
+  {
+    label: "AIMHER Health on LinkedIn",
+    href: "https://www.linkedin.com/company/aimher-health/",
+    svg: LINKEDIN_ICON,
+  },
+  {
+    label: "AIMHER Health on Instagram",
+    href: "https://www.instagram.com/aimherhealth/",
+    icon: "https://cdn.simpleicons.org/instagram",
+  },
+  {
+    label: "AIMHER Health on TikTok",
+    href: "https://www.tiktok.com/@aimherhealth",
+    icon: "https://cdn.simpleicons.org/tiktok",
+  },
+];
+
 const PREMIUM_FEATURES = [
   {
     title: "Medication tracking & customised reminders",
@@ -1984,6 +2005,27 @@ const WelcomeScreen = () => {
 
         <div className="max-w-7xl mx-auto px-page-margin mt-10 pt-6 border-t border-light-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-light-on-surface-variant">
           <span>© 2025 AIMHER Health. All rights reserved.</span>
+          <div className="flex items-center gap-gutter-md">
+            <span className="font-label text-label-md uppercase tracking-wider">Follow us</span>
+            {SOCIAL_LINKS.map((s) => (
+              <a
+                key={s.href}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={s.label}
+                className="w-8 h-8 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/60 inline-flex items-center justify-center hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+              >
+                {s.svg ? (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d={s.svg} />
+                  </svg>
+                ) : (
+                  <img src={s.icon} alt="" className="w-4 h-4" aria-hidden="true" />
+                )}
+              </a>
+            ))}
+          </div>
           <div className="flex items-center gap-gutter-lg">
             {["Privacy Policy", "Terms of Use", "Cookie Notice"].map((l) => (
               <a key={l} href="#about" className="hover:text-light-primary">{l}</a>
