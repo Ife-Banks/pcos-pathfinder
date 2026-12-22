@@ -41,10 +41,10 @@ const TrialModal = ({ open, onStartTrial }: TrialModalProps) => {
             <CheckCircle2 className="w-8 h-8 text-[#2E8B57]" />
           </div>
           <h2 id="trial-title" className="text-2xl font-bold text-gray-900 mb-2">
-            Start your 1-month free trial
+            Start your 14-day free trial
           </h2>
           <p className="text-gray-600 text-sm mb-6">
-            Get full access for 30 days. You can review your plan before the trial ends.
+            Get full access for 14 days. You can review your plan before the trial ends.
           </p>
 
           {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
@@ -54,7 +54,7 @@ const TrialModal = ({ open, onStartTrial }: TrialModalProps) => {
             disabled={loading}
             className="w-full bg-[#2E8B57] hover:bg-[#247049] h-12 text-base font-medium"
           >
-            {loading ? 'Starting trial...' : 'Continue with 1-month free trial'}
+            {loading ? 'Starting trial...' : 'Continue with 14-day free trial'}
           </Button>
         </CardContent>
       </Card>
