@@ -64,7 +64,7 @@ const PCOSRiskScore = () => {
   const [comprehensive, setComprehensive] = useState<ComprehensivePrediction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showCalculation, setShowCalculation] = useState(false);
-  const [isMale, setIsMale] = useState(false);
+  const [isMale, setIsMale] = useState<boolean | null>(null);
 
   const safeTierConfig = prediction
     ? (TRIAGE_TIERS.find(t => t.label.toUpperCase() === (prediction.risk_tier ?? '').toUpperCase())
@@ -135,10 +135,12 @@ const PCOSRiskScore = () => {
     fetchComprehensive();
     settingsService.getProfile()
       .then(res => setIsMale((res.data?.gender || '').toLowerCase() === 'male'))
-      .catch(() => {});
+      .catch(() => setIsMale(false));
   }, [fetchComprehensive]);
 
   const score = prediction?.risk_score ?? 0;
+  const scoreName = isMale === null ? '' : isMale ? 'MAMH' : 'PMOS';
+  const scoreTitle = scoreName ? `${scoreName} Risk Score` : '';
   const needleAngle = -90 + score * 180;
 
   const drivers = prediction?.shap_drivers ?? [];
@@ -153,7 +155,7 @@ const PCOSRiskScore = () => {
             <ArrowLeft className="w-5 h-5 text-gray-700 hover:text-teal-600" /> back
           </button>
           <div>
-            <h1 className="font-display text-lg font-bold text-gray-900">PMOS Risk Score</h1>
+            <h1 className="font-display text-lg font-bold text-gray-900">{scoreTitle}</h1>
             <p className="text-sm font-black text-gray-900">AI-powered assessment</p>
           </div>
         </header>
@@ -177,7 +179,7 @@ const PCOSRiskScore = () => {
             <ArrowLeft className="w-5 h-5 text-gray-700 hover:text-teal-600" /> back
           </button>
           <div>
-            <h1 className="font-display text-lg font-bold text-gray-900">PMOS Risk Score</h1>
+            <h1 className="font-display text-lg font-bold text-gray-900">{scoreTitle}</h1>
             <p className="text-xs font-medium text-gray-900">AI-powered assessment</p>
           </div>
         </header>
@@ -185,7 +187,7 @@ const PCOSRiskScore = () => {
           <div className="text-6xl mb-4">📊</div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">No Score Yet</h2>
           <p className="text-sm font-medium text-gray-900 max-w-xs">
-            Complete your daily check-ins to generate your first PMOS risk score.
+            Complete your daily check-ins to generate your first {scoreName ? `${scoreName} ` : ''}risk score.
           </p>
           <Button
             onClick={() => navigate('/dashboard')}
@@ -208,7 +210,7 @@ const PCOSRiskScore = () => {
           <ArrowLeft className="w-5 h-5 text-gray-700 hover:text-teal-600" /> back
         </button>
         <div className="flex-1">
-          <h1 className="font-display text-lg font-bold text-gray-900">PMOS Risk Score</h1>
+          <h1 className="font-display text-lg font-bold text-gray-900">{scoreTitle}</h1>
           <p className="text-xs font-medium text-gray-900">AI-powered assessment</p>
         </div>
         <button onClick={handleRefresh} disabled={refreshing} className="p-1.5 rounded-lg hover:bg-gray-200">
@@ -338,13 +340,13 @@ const PCOSRiskScore = () => {
         </motion.div>
 
         {/* PCOS-Specific Score */}
-        {comprehensive?.pcos_specific_score !== undefined && comprehensive?.pcos_specific_score !== null && (
+        {scoreName && comprehensive?.pcos_specific_score !== undefined && comprehensive?.pcos_specific_score !== null && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
             <Card className="border-teal-200 bg-teal-50">
               <CardContent className="pt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-teal-800">PMOS-Specific Score</h3>
+                    <h3 className="text-sm font-semibold text-teal-800">{scoreName}-Specific Score</h3>
                     <p className="text-xs text-teal-600">Weighted ensemble with clinical adjustments</p>
                   </div>
                   <div className="text-right">
@@ -395,7 +397,7 @@ const PCOSRiskScore = () => {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-bold text-gray-900 truncate">{expandAbbreviation(key, isMale)}</span>
+                                        <span className="text-xs font-bold text-gray-900 truncate">{expandAbbreviation(key, isMale === true)}</span>
                                         <span
                                           className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white shadow-sm shrink-0"
                                           style={{ backgroundColor: getWellnessColor(sev) }}
@@ -438,7 +440,7 @@ const PCOSRiskScore = () => {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-bold text-gray-900 truncate">{expandAbbreviation(key, isMale)}</span>
+                                        <span className="text-xs font-bold text-gray-900 truncate">{expandAbbreviation(key, isMale === true)}</span>
                                         <span
                                           className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white shadow-sm shrink-0"
                                           style={{ backgroundColor: getUnifiedSeverityColor(data.severity) }}
@@ -524,7 +526,7 @@ const PCOSRiskScore = () => {
                   
                   {comprehensive.weights_used && Object.keys(comprehensive.weights_used).length > 0 && (
                     <div>
-                      <h4 className="text-xs font-semibold text-gray-700 mb-2">Model Weights Used (for PCOS)</h4>
+                      <h4 className="text-xs font-semibold text-gray-700 mb-2">Model Weights Used{scoreName ? ` (for ${scoreName})` : ''}</h4>
                       <div className="grid grid-cols-4 gap-2 text-center">
                         {Object.entries(comprehensive.weights_used.PCOS || {}).map(([model, weight]) => (
                           <div key={model} className="bg-gray-100 rounded-lg p-2">

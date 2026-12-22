@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { RppgV8SessionPayload } from '@/services/rppgV8Service';
+import { RppgSampler } from '@/utils/rppgSampler';
 
 export interface ReadinessState {
   lighting: 'checking' | 'good' | 'too_dark' | 'too_bright';
@@ -311,9 +312,10 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Signal buffers
-  const greenBufferRef = useRef<number[]>([]);
-  const timeBufferRef = useRef<number[]>([]);
+  // Skin-chroma/POS pulse extraction (ported from the mobile capture
+  // pipeline): fixed ~30 Hz sampling, face-tracked ROI, CHROM-lite vs POS
+  // source selection by autocorrelation/spectral quality.
+  const samplerRef = useRef<RppgSampler>(new RppgSampler());
   const peakTimesRef = useRef<number[]>([]);
   const lastPeakTimeRef = useRef<number | null>(null);
 
@@ -354,7 +356,14 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
     const startCamera = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user' },
+          video: {
+            facingMode: 'user',
+            // Ask for a real resolution/frame rate — the browser default
+            // (~640×480) starves the chroma extractor of skin pixels.
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30 },
+          },
           audio: false,
         });
         streamRef.current = stream;
@@ -390,8 +399,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
     if (isCapturing) {
       // Reset state for new capture
       frameCountRef.current = 0;
-      greenBufferRef.current = [];
-      timeBufferRef.current = [];
+      samplerRef.current.reset();
       peakTimesRef.current = [];
       lastPeakTimeRef.current = null;
       windowMetricsRef.current = [];
@@ -432,25 +440,22 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
         }
         ctx.drawImage(video, 0, 0, w, h);
         const imageData = ctx.getImageData(0, 0, w, h);
-        const greenMean = extractGreenMean(imageData);
 
-        const now = performance.now();
-        greenBufferRef.current.push(greenMean);
-        timeBufferRef.current.push(now);
-
-        if (greenBufferRef.current.length > 900) {
-          const excess = greenBufferRef.current.length - 900;
-          greenBufferRef.current.splice(0, excess);
-          timeBufferRef.current.splice(0, excess);
+        // ~30 Hz gated sampling with real timestamps — rAF still drives the
+        // loop for preview smoothness, but DSP only sees steady samples.
+        const sampled = samplerRef.current.processFrame(imageData, performance.now());
+        if (!sampled) {
+          animationFrameRef.current = requestAnimationFrame(processFrame);
+          return;
         }
 
-          if (isCapturing) {
-          frameCountRef.current++;
+        frameCountRef.current++;
 
-          detectPeak(now, greenMean);
+        if (isCapturing) {
+          detectPeak();
 
           if (frameCountRef.current % 30 === 0) {
-            updateLiveMetrics(now);
+            updateLiveMetrics();
           }
 
           if (frameCountRef.current % 10 === 0) {
@@ -458,7 +463,6 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
           }
         } else if (showPreview) {
           // Preview mode: signal quality + readiness only
-          frameCountRef.current++;
           if (frameCountRef.current % 10 === 0) {
             updateSignalQuality();
             updateReadiness();
@@ -542,27 +546,8 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
 
   // ─── Signal Processing Functions ───
 
-  function extractGreenMean(imageData: ImageData): number {
-    const { data, width, height } = imageData;
-    const centerX = Math.floor(width / 2);
-    const centerY = Math.floor(height * 0.35);
-    const radius = Math.min(180, Math.floor(Math.min(width, height) / 2.5));
-    const step = 2;
-    let sum = 0, count = 0;
-
-    for (let y = centerY - radius; y < centerY + radius; y += step) {
-      for (let x = centerX - radius; x < centerX + radius; x += step) {
-        if (x >= 0 && x < width && y >= 0 && y < height) {
-          sum += data[(y * width + x) * 4 + 1];
-          count++;
-        }
-      }
-    }
-    return count > 0 ? sum / count : 128;
-  }
-
-  function detectPeak(_now: number, _value: number) {
-    const buf = greenBufferRef.current;
+  function detectPeak() {
+    const { values: buf, times } = samplerRef.current.getActiveTrace();
     const n = buf.length;
     if (n < 60) return;
 
@@ -587,7 +572,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       if (ac < minAc) minAc = ac;
     }
 
-    const peakTime = timeBufferRef.current[start + peakIdx];
+    const peakTime = times[start + peakIdx];
     const signalDrop = peakAc - minAc;
     const peakNotAtEdge = peakIdx >= 3 && peakIdx <= lookback - 4;
     const positiveExcursion = peakAc > 0;
@@ -614,44 +599,23 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
   }
 
   function updateSignalQuality() {
-    const buf = greenBufferRef.current;
-    if (buf.length < 60) {
-      setSignalQuality(0);
-      return;
-    }
-    const winSize = Math.min(buf.length, 120);
-    const win = buf.slice(buf.length - winSize);
-    const dc = mean(win);
-    const ac = win.map(v => v - dc);
-    const r = Math.max(...ac) - Math.min(...ac);
-    const s = std(ac);
-    let quality = 0;
-    // Lowered thresholds to be more realistic for valid signals with smaller AC amplitude
-    if (r > 1.0 && s > 0.4) quality = 85;
-    else if (r > 0.6 && s > 0.25) quality = 70;
-    else if (r > 0.3 && s > 0.15) quality = 55;
-    else if (r > 0.15 && s > 0.08) quality = 40;
-    else if (r > 0.08) quality = 25;
-    else quality = 10;
-    signalQualityRef.current = quality;
-    setSignalQuality(quality);
-    console.log(`[signalQuality] q=${quality} r=${r.toFixed(3)} s=${s.toFixed(3)} dc=${dc.toFixed(2)} bufLen=${buf.length}`);
+    const q = Math.round(samplerRef.current.quality01 * 100);
+    signalQualityRef.current = q;
+    setSignalQuality(q);
   }
 
   function updateReadiness() {
-    const buffer = greenBufferRef.current;
-    if (buffer.length < 30) return;
+    const sampler = samplerRef.current;
+    if (sampler.sampleTimes.length < 30) return;
 
-    const recent = buffer.slice(-30);
-    const avg = mean(recent);
-    const s = std(recent);
-
+    const luma = sampler.luma;
     const lighting: ReadinessState['lighting'] =
-      avg < 60 ? 'too_dark' :
-      avg > 200 ? 'too_bright' : 'good';
+      luma < 0 ? 'checking' :
+      luma < 55 ? 'too_dark' :
+      luma > 205 ? 'too_bright' : 'good';
 
     const stability: ReadinessState['stability'] =
-      s < 3 ? 'steady' : 'unsteady';
+      sampler.lumaStd < 3 ? 'steady' : 'unsteady';
 
     const newReadiness = {
       lighting,
@@ -663,7 +627,7 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
     onReadinessChange?.(newReadiness);
   }
 
-  function updateLiveMetrics(now: number) {
+  function updateLiveMetrics() {
     const peaks = peakTimesRef.current;
     if (peaks.length < 3) return;
 
@@ -762,13 +726,14 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
       respRate = computeRespiratoryRate(cleanPeaks, startTime, endTime, 4);
     }
 
-    const greenVals = greenBufferRef.current;
+    const greenVals = samplerRef.current.greenTrace;
     const ac = greenVals.length ? Math.max(...greenVals) - Math.min(...greenVals) : 20;
     const dc = greenVals.length ? mean(greenVals) : 128;
     const acDcRatio = dc > 0 ? parseFloat((ac / dc).toFixed(6)) : 0.02;
     const pulseAmp = parseFloat((ac / 255).toFixed(4));
 
-    const quality = signalQualityRef.current;
+    samplerRef.current.refreshQuality();
+    const quality = Math.round(samplerRef.current.quality01 * 100);
 
     const spo2 = UNMEASURABLE_SPO2;
     const skinTemp = UNMEASURABLE_TEMP;
@@ -793,8 +758,10 @@ const RppgCamera: React.FC<RppgCameraProps> = ({
     // Clamp values to Node.js Joi validation ranges
     const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
-    // Only submit HRV metrics if signal quality is >= 70% (stricter threshold)
-    const shouldSubmitHRV = quality >= 70;
+    // Only submit HRV metrics if the pulse trace is clean — the sampler's
+    // autocorrelation/spectral quality (0-100) replaces the old amplitude
+    // heuristic, so 50 ≈ the mobile app's "good" verdict.
+    const shouldSubmitHRV = quality >= 50;
 
     const payload: RppgV8SessionPayload = {
       rmssd: shouldSubmitHRV && rmssdVal !== null ? clamp(Math.round(rmssdVal * 100) / 100, 0, 150) : 0,  // Clamped to physiological range
