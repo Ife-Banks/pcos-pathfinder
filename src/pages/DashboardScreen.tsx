@@ -426,14 +426,17 @@ const DashboardScreen = () => {
   const currentHour = new Date().getHours();
   const currentWeek = getCurrentWeekKey();
 
-  const mfgComplete = isToolCompleteThisWeek('mfg');
-
   // Extract data from queries
   const prediction = predictionsQuery.data?.data || null;
   const profile = profileQuery.data?.data || null;
   const todayData = checkinTodayQuery.data?.data || null;
   const todaySummary = todaySummaryQuery.data || null;
   const morningCheckin = morningCheckinQuery.data || null;
+
+  // Measure HRV card state — mirrors mobile: done when today's summary has
+  // an rPPG session, subtitle shows the latest RMSSD.
+  const hrvDone = todaySummary?.rppg?.captured_at != null;
+  const hrvRmssd = todaySummary?.hrv?.rmssd ?? todaySummary?.rppg?.rmssd;
 
   // HRV: prefer the quality-weighted average of today's rPPG sessions,
   // then latest session, then check-in HRV.
@@ -596,6 +599,17 @@ const DashboardScreen = () => {
     loadMfgData();
   }, [loadMfgData]);
 
+  // Weekly-tool done state: the server record is authoritative (mobile
+  // checks the same assessed_date with a rolling 7-day window) — the
+  // localStorage week flag is only a fallback for offline/submitted-here.
+  const mfgServerDone = (() => {
+    const raw = mfgData?.assessed_date;
+    const d = raw ? new Date(raw) : null;
+    return d != null && !Number.isNaN(d.getTime()) &&
+        Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000;
+  })();
+  const mfgComplete = isToolCompleteThisWeek('mfg') || mfgServerDone;
+
   const isMale = profile?.gender?.toLowerCase() === 'male';
   const isFemale = profile?.gender?.toLowerCase() === 'female';
 
@@ -714,7 +728,16 @@ const DashboardScreen = () => {
       bgTint: mfgComplete ? 'bg-green-50 border-green-200' : undefined,
     },
     { icon: Activity, title: "Measure rPPG HRV", subtitle: "rPPG Passive Sensing (Capture Raw rPPG Signals – More than 18 physiological metrics)", route: "/rppg-passive", gradient: "bg-emerald-500", urgent: false },
-    { icon: Camera, title: "Measure HRV", subtitle: "Capture heart rate variability", route: "/rppg-capture", gradient: "bg-blue-500", urgent: false },
+    {
+      icon: Camera,
+      title: hrvDone ? "Measure HRV ✓" : "Measure HRV",
+      subtitle: hrvRmssd != null
+        ? `Last RMSSD ${Math.round(hrvRmssd)} ms`
+        : "Capture heart rate variability",
+      route: "/rppg-capture", gradient: "bg-blue-500", urgent: false,
+      dotColor: hrvDone ? '#27AE60' : undefined,
+      bgTint: hrvDone ? 'bg-green-50 border-green-200' : undefined,
+    },
     { icon: BarChart3, title: "Risk Trends", subtitle: "View your history", route: "/risk-trend", gradient: "gradient-clinical", urgent: false }
   );
 

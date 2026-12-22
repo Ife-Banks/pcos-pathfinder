@@ -30,12 +30,17 @@ const WeeklyToolsScreen = () => {
   const { isMale } = useUserGender();
 
   const loadWeeklyStatus = useCallback(async () => {
-    const today = new Date().toISOString().split('T')[0];
-
     try {
       const mfgRes = await apiClient.get('/checkin/mfg/');
       const mfgData = mfgRes?.data?.data ?? mfgRes?.data ?? {};
-      setTodayStatus({ mfg_completed: (mfgData?.assessed_date ?? '').startsWith(today) });
+      // Rolling 7-day window — same rule the mobile dashboard uses, so a
+      // submission on either platform counts as done on both.
+      const assessed = mfgData?.assessed_date
+        ? new Date(mfgData.assessed_date)
+        : null;
+      const done = assessed != null && !Number.isNaN(+assessed) &&
+          Date.now() - assessed.getTime() < 7 * 24 * 60 * 60 * 1000;
+      setTodayStatus({ mfg_completed: done });
     } catch {
       setTodayStatus({ mfg_completed: false });
     }
