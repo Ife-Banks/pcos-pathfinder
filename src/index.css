@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Red+Hat+Display:wght@400..800&family=Commissioner:wght@400..700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -249,4 +249,43 @@
   .phone-mockup:nth-child(2) {
     animation: float 4s ease-in-out infinite;
   }
+}
+
+/* ── Welcome page (Stitch landing) helpers ─────────────────────────── */
+.ecg-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 92, 85, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 92, 85, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@keyframes ecg-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ecg-track {
+  animation: ecg-scroll 4.5s linear infinite;
+  will-change: transform;
+}
+
+@keyframes modal-pop-in {
+  0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-pop-in {
+  animation: modal-pop-in 200ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecg-track {
+    animation: none !important;
+  }
+}
+
+/* Welcome landing page font scope (Stitch design tokens) */
+.welcome-screen {
+  --font-display: 'Red Hat Display', 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Commissioner', 'DM Sans', sans-serif;
 }

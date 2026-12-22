@@ -27,7 +27,6 @@ import {
   Hospital,
   Landmark,
   Ambulance,
-  FlaskConical,
   HelpCircle,
   MessageSquare,
 } from "lucide-react";

@@ -1,3 +1,4 @@
+/*
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef, type ReactNode } from "react";
@@ -202,7 +203,6 @@ const WelcomeScreen = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Section 1: Sticky Navigation Bar */}
       <motion.header
         initial={{ y: -100 }}
         animate={{ y: isNavVisible ? 0 : -100 }}
@@ -216,7 +216,6 @@ const WelcomeScreen = () => {
         <nav className="max-w-[1100px] mx-auto px-6 h-full flex items-center justify-between">
           <Logo />
 
-          {/* Desktop Nav Links */}
           <div className="hidden md:flex items-center gap-8">
             {[
               { label: "Features", id: "features" },
@@ -241,7 +240,6 @@ const WelcomeScreen = () => {
             </motion.button>
           </div>
 
-          {/* Desktop Auth Buttons */}
           <div className="hidden md:flex items-center gap-4">
             <motion.button
               onClick={() => navigate("/login")}
@@ -259,7 +257,6 @@ const WelcomeScreen = () => {
             </Button>
           </div>
 
-          {/* Mobile Menu Toggle */}
           <button
             aria-label="Toggle menu"
             className="md:hidden flex items-center justify-center w-11 h-11 rounded-full border border-white/40 bg-white/15 text-white shadow-md backdrop-blur-sm hover:bg-white/25 active:scale-95 transition-all"
@@ -269,7 +266,6 @@ const WelcomeScreen = () => {
           </button>
         </nav>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
@@ -318,11 +314,8 @@ const WelcomeScreen = () => {
         </AnimatePresence>
       </motion.header>
 
-      {/* Main Content - Scrollable sections */}
       <div className="pt-16">
-        {/* Section 2: Hero Section */}
         <section className="relative bg-[#1a1a1a] -mt-16 pt-16 pb-20 lg:pt-16 lg:pb-32 overflow-hidden min-h-[500px] lg:min-h-[600px]">
-          {/* Hero background image */}
           <div className="absolute inset-0 z-0">
             <img
               src={heroHealthImage}
@@ -331,7 +324,6 @@ const WelcomeScreen = () => {
             />
           </div>
           
-          {/* Content overlay */}
           <div className="relative z-10 max-w-[1100px] mx-auto px-6 pt-6 lg:pt-16">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -339,7 +331,6 @@ const WelcomeScreen = () => {
               transition={{ duration: 0.7 }}
               className="text-center"
             >
-              {/* PMHRS Badges */}
               <motion.div
                 className="flex flex-wrap justify-center gap-3 mb-8"
                 initial={{ opacity: 0, y: 20 }}
@@ -357,7 +348,6 @@ const WelcomeScreen = () => {
                 </span>
               </motion.div>
 
-              {/* Headline */}
               <motion.h1
                 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-display text-white mb-6 leading-tight"
                 initial={{ opacity: 0, y: 20 }}
@@ -371,7 +361,6 @@ const WelcomeScreen = () => {
                 Endocrine & Reproductive Health
               </motion.h1>
 
-              {/* Subtitle */}
               <motion.p
                 className="text-gray-300 leading-relaxed text-base sm:text-lg max-w-3xl mx-auto mb-8"
                 initial={{ opacity: 0 }}
@@ -384,7 +373,6 @@ const WelcomeScreen = () => {
                 Ovarian Syndrome (PMOS) and Metabolic Hypogonadism (MAMH).
               </motion.p>
 
-              {/* CTA Buttons */}
               <motion.div
                 className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10"
                 initial={{ opacity: 0, y: 20 }}
@@ -413,14 +401,12 @@ const WelcomeScreen = () => {
           </div>
         </section>
 
-        {/* Heartbeat Section */}
         <section className="bg-white py-8">
           <div className="max-w-[1100px] mx-auto px-6">
             <HeroHeartbeat />
           </div>
         </section>
 
-        {/* Trust Indicators: Conditions We Monitor - Marquee Animation */}
         <section id="conditions" className="bg-white py-10 border-y border-gray-200 overflow-hidden">
           <p className="text-xl uppercase tracking-[0.2em] text-black font-bold mb-8 text-center">
             Conditions We Monitor
@@ -463,7 +449,6 @@ const WelcomeScreen = () => {
         </section>
 
         
-        {/* Section 4: Three Feature Blocks */}
         <section id="features" className="bg-white py-14">
           <div className="max-w-[1100px] mx-auto px-6">
             <motion.div
@@ -512,7 +497,6 @@ const WelcomeScreen = () => {
           </div>
         </section>
 
-        {/* Section 5: Healthcare Portals Grid */}
         <section id="portals" className="bg-[#F8F9FA] py-14">
           <div className="max-w-[1100px] mx-auto px-6">
             <motion.div
@@ -624,7 +608,6 @@ const WelcomeScreen = () => {
           </div>
         </section>
 
-        {/* Section 6: Get Started CTA Band */}
         <section id="about" className="bg-primary py-20 relative overflow-hidden">
           <div className="absolute inset-0 z-0">
             <img
@@ -662,11 +645,9 @@ const WelcomeScreen = () => {
           </motion.div>
         </section>
 
-        {/* Section 7: Footer */}
         <footer className="bg-teal-900 text-white">
           <div className="max-w-[1100px] mx-auto px-6 py-12">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {/* Column 1: Brand */}
               <div>
                 <div className="flex items-center gap-2 mb-4 bg-white rounded-xl px-3 py-2 w-fit">
                   <Logo variant="compact" />
@@ -710,7 +691,6 @@ const WelcomeScreen = () => {
                 </div>
               </div>
 
-              {/* Column 2: Platform */}
               <div>
                 <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-teal-300">Platform</h4>
                 <ul className="space-y-3">
@@ -734,7 +714,6 @@ const WelcomeScreen = () => {
                 </ul>
               </div>
 
-              {/* Column 3: Company */}
               <div>
                 <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-teal-300">Company</h4>
                 <ul className="space-y-3">
@@ -758,7 +737,6 @@ const WelcomeScreen = () => {
                 </ul>
               </div>
 
-              {/* Column 4: Connect */}
               <div>
                 <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-teal-300">Stay Updated</h4>
                 <p className="text-teal-200 text-base mb-4">
@@ -791,7 +769,6 @@ const WelcomeScreen = () => {
               </div>
             </div>
 
-            {/* Bottom Bar */}
             <div className="mt-12 pt-8 border-t border-teal-800">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <p className="text-teal-400 text-base" >
@@ -814,6 +791,1191 @@ const WelcomeScreen = () => {
           </div>
         </footer>
       </div>
+    </div>
+  );
+};
+
+export default WelcomeScreen;
+
+*/
+
+// ─────────────────────────────────────────────────────────────────────────────
+// New implementation — AIMHER Health landing page (Stitch design)
+// The previous implementation is preserved in the comment block above.
+// ─────────────────────────────────────────────────────────────────────────────
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { HeroThreeBackdrop } from "@/components/welcome/HeroThreeBackdrop";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Brain,
+  Building2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Droplets,
+  Heart,
+  HeartPulse,
+  Hospital,
+  Lightbulb,
+  Menu,
+  Network,
+  Play,
+  Route,
+  Send,
+  Settings2,
+  Stethoscope,
+  User,
+  X,
+} from "lucide-react";
+import { Logo } from "@/components/Logo";
+
+import heroImage from "@/assets/welcome/image_1.png";
+import vitalsImage from "@/assets/welcome/image_2.png";
+import mentalImage from "@/assets/welcome/image_3.png";
+import metabolicImage from "@/assets/welcome/image_4.png";
+import cardioImage from "@/assets/welcome/image_5.png";
+import reproImage from "@/assets/welcome/image_6.png";
+import maleImage from "@/assets/welcome/image_7.png";
+import portalImage from "@/assets/welcome/image_8.png";
+import videoImage from "@/assets/welcome/image_9.png";
+
+const NAV_LINKS = [
+  { label: "Features", href: "#overview" },
+  { label: "Conditions", href: "#conditions" },
+  { label: "Portals", href: "#portals" },
+  { label: "About", href: "#about" },
+];
+
+const CAPABILITIES = [
+  { icon: HeartPulse, title: "Smart Monitoring", desc: "Daily health tracking via wearables, smartphones & user inputs." },
+  { icon: Brain, title: "AI Risk Analysis", desc: "Personalized PMOS & MAMH risk scoring with SHAP explainability." },
+  { icon: BadgeCheck, title: "Clinically Validated", desc: "Evidence-based screening with lab, ultrasound & EHR integration." },
+  { icon: Route, title: "Digital Triage", desc: "Diagnostic pathway operative even without laboratory data." },
+  { icon: ClipboardList, title: "Clinical Decision Support", desc: "Structured clinical summaries with HL7 FHIR-compatible exports." },
+  { icon: Network, title: "Multi-Source Integration", desc: "Passive, active & clinical data streams unified in one platform." },
+];
+
+const PHONE_SLIDES = [
+  {
+    title: "Measurements at a glance",
+    body: "An intuitive, easy-to-follow dashboard that displays your daily, weekly, or monthly vitals with clear status indicators so you can spot changes early.",
+  },
+  {
+    title: "Personalized AI risk scoring",
+    body: "Early PMOS and MAMH risk stratification backed by transparent SHAP explainability—helping you understand what drives every insight.",
+  },
+  {
+    title: "Downloadable reports to share",
+    body: "Customisable PDF, CSV, and HL7 FHIR-compatible clinical summaries ready to download and share with your doctor at any time.",
+  },
+  {
+    title: "Daily health tips",
+    body: "Actionable daily guidance on sleep, nutrition, hydration, and stress recovery tailored to your vitals and hormonal rhythm.",
+  },
+];
+
+const CONDITION_FILTERS = [
+  { key: "all", label: "All Domains (5)" },
+  { key: "mental", label: "Mental" },
+  { key: "metabolic", label: "Metabolic" },
+  { key: "cardiovascular", label: "Cardiovascular" },
+  { key: "reproductive", label: "Reproductive" },
+  { key: "male-endocrine", label: "Male Endocrine" },
+];
+
+const CONDITIONS = [
+  {
+    category: "mental",
+    title: "Mental Health & Wellness",
+    desc: "Daily tracking of mood, sleep, cognitive focus, and stress resilience.",
+    icon: Brain,
+    img: mentalImage,
+    imgAlt: "Black woman and White man having a calm conversation in a sunlit living room",
+    tags: ["Mood", "Sleep Quality", "Focus & Memory", "Mental Wellness", "Mood Disorder", "Anxiety", "Depression", "PMDD", "Chronic Stress"],
+  },
+  {
+    category: "metabolic",
+    title: "Metabolic Health",
+    desc: "Early insulin resistance and glycemic pattern stratification.",
+    icon: Droplets,
+    img: metabolicImage,
+    imgAlt: "White woman and Black man checking metabolic health metrics in a bright kitchen",
+    tags: ["Type 2 Diabetes", "Metabolic Syndrome"],
+  },
+  {
+    category: "cardiovascular",
+    title: "Cardiovascular",
+    desc: "Autonomic HRV, vascular load, and heart risk monitoring.",
+    icon: HeartPulse,
+    img: cardioImage,
+    imgAlt: "Black man and White woman walking outdoors with smartwatches",
+    tags: ["Stroke", "Heart Failure", "Cardiovascular Conditions"],
+  },
+  {
+    category: "reproductive",
+    title: "Reproductive Health",
+    desc: "Cycle-linked hormonal screening and preventative uterine care.",
+    icon: Heart,
+    img: reproImage,
+    imgAlt: "Black woman patient and White female doctor reviewing reproductive health trends on a tablet",
+    tags: ["Infertility", "Endometrial Cancer", "Dysmenorrhoea"],
+  },
+  {
+    category: "male-endocrine",
+    title: "Male Endocrine Metabolic Syndrome",
+    desc: "Early detection of male hormonal, metabolic, and reproductive risks.",
+    icon: HeartPulse,
+    img: maleImage,
+    imgAlt: "Black man and White man talking outdoors after a morning workout wearing fitness watches",
+    tags: ["Metabolic Phenotype", "Functional Hypogonadism", "Sexual Dysfunction", "Prostate Condition", "Male Subfertility"],
+  },
+];
+
+const PORTAL_CATEGORIES: Record<string, { title: string; subtitle: string; icon: typeof User; items: { name: string; desc: string; to: string }[] }> = {
+  "direct-patient": {
+    title: "Direct Patient Portal",
+    subtitle: "For individuals seeking health tracking, risk assessment, and wellness monitoring",
+    icon: User,
+    items: [{ name: "Patient Portal", desc: "Personal health dashboard and risk tracking", to: "/direct-register" }],
+  },
+  "private-healthcare": {
+    title: "Private Healthcare Portal",
+    subtitle: "Private clinics, hospitals, and teaching hospitals serving patients directly",
+    icon: Stethoscope,
+    items: [
+      { name: "Specialist Clinic", desc: "Private specialist outpatient clinics", to: "/clinic/login" },
+      { name: "Private Hospital", desc: "Privately operated medical facilities", to: "/pvt/login" },
+      { name: "Private Teaching Hospital", desc: "Teaching hospitals under private management", to: "/ptth/login" },
+    ],
+  },
+  "insurance-hmo": {
+    title: "Health Insurance & HMOs Portal",
+    subtitle: "Health Management Organizations and Insurance providers for healthcare coverage",
+    icon: HeartPulse,
+    items: [
+      { name: "Health Management Organization (HMO)", desc: "Managed care organizations coordinating healthcare", to: "/hmo/login" },
+      { name: "Health Insurance", desc: "Health insurance providers and schemes", to: "/hmo/login" },
+    ],
+  },
+  "public-health": {
+    title: "Government & Public Health Portal",
+    subtitle: "Primary, State, and Federal healthcare facilities serving communities nationwide",
+    icon: Building2,
+    items: [
+      { name: "Government Admin Portal", desc: "LGA/LCDA, State, and Federal admin management for public health facilities", to: "/gov-admin/login" },
+      { name: "Primary Health Centre (PHC)", desc: "State-run community healthcare centers", to: "/phc/login" },
+      { name: "State General Hospital", desc: "Secondary care state-run hospitals", to: "/sth/login" },
+      { name: "State Teaching Hospital", desc: "Teaching hospitals affiliated with state universities", to: "/stth/login" },
+      { name: "Federal Medical Centre (FMC)", desc: "Federal tertiary healthcare facilities", to: "/fmc/login" },
+      { name: "Federal Teaching Hospital", desc: "Teaching hospitals affiliated with federal universities", to: "/fth/login" },
+    ],
+  },
+  "system-admin": {
+    title: "System Administration Portal",
+    subtitle: "Manage system-wide settings, users, analytics, and security policies",
+    icon: Settings2,
+    items: [
+      { name: "System Admin Console", desc: "Platform configuration, user roles, audit logs, and security policies", to: "/system-admin/login" },
+      { name: "Analytics & Monitoring", desc: "Cross-facility telemetry, model performance, and system health", to: "/system-admin/login" },
+    ],
+  },
+};
+
+const PREMIUM_FEATURES = [
+  {
+    title: "Medication tracking & customised reminders",
+    body: "Medication tracking and daily reminders help you stay consistent with prescriptions and supplements to build healthier habits.",
+  },
+  {
+    title: "Richer insights into your data",
+    body: "Even more detailed, easy-to-understand longitudinal insights connecting cycle phases, HRV recovery, and metabolic trends.",
+  },
+  {
+    title: "Premium report",
+    body: "Consolidated in-depth clinical reports that can be automatically sent by AIMHER Health to doctors or caregivers selected by you.",
+  },
+];
+
+const ECG_PATH =
+  "M0 40 L28 40 Q34 33 40 40 L48 40 L52 44 L58 10 L63 48 L68 40 L76 40 Q84 29 92 40 L120 40 Q126 33 132 40 L140 40 L144 44 L150 9 L155 48 L160 40 L168 40 Q176 29 184 40 L212 40 Q218 33 224 40 L232 40 L236 44 L242 10 L247 48 L252 40 L260 40 Q268 29 276 40 L304 40 Q310 33 316 40 L324 40 L328 44 L334 8 L339 48 L344 40 L352 40 Q360 29 368 40 L396 40 Q402 33 408 40 L416 40 L420 44 L426 10 L431 48 L436 40 L444 40 Q452 29 460 40 L488 40 Q494 33 500 40 L508 40 L512 44 L518 9 L523 48 L528 40 L536 40 Q544 29 552 40 L600 40";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const CarouselControls = ({
+  count,
+  active,
+  onPrev,
+  onNext,
+  onDot,
+  ariaLabel,
+}: {
+  count: number;
+  active: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onDot: (i: number) => void;
+  ariaLabel: string;
+}) => (
+  <div className="flex items-center justify-center gap-gutter-md" aria-label={ariaLabel}>
+    <button
+      type="button"
+      aria-label="Previous slide"
+      onClick={onPrev}
+      className="w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+    >
+      <ChevronLeft className="text-title-md" />
+    </button>
+    <div className="flex items-center gap-gutter-sm" role="tablist">
+      {Array.from({ length: count }).map((_, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label={`Slide ${i + 1} of ${count}`}
+          aria-selected={i === active}
+          onClick={() => onDot(i)}
+          className={`w-2.5 h-2.5 rounded-full transition-opacity duration-state-change ${
+            i === active ? "bg-light-on-primary" : "bg-light-on-primary/40"
+          }`}
+        />
+      ))}
+    </div>
+    <button
+      type="button"
+      aria-label="Next slide"
+      onClick={onNext}
+      className="w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+    >
+      <ChevronRight className="text-title-md" />
+    </button>
+  </div>
+);
+
+const WelcomeScreen = () => {
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const [slide, setSlide] = useState(0);
+  const [slidePaused, setSlidePaused] = useState(false);
+  const [premium, setPremium] = useState(0);
+  const [premiumPaused, setPremiumPaused] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [activeCond, setActiveCond] = useState(0);
+  const [condHovered, setCondHovered] = useState(false);
+  const [portalModal, setPortalModal] = useState<string | null>(null);
+
+  const visibleConditions = CONDITIONS.filter((c) => filter === "all" || c.category === filter);
+  const condCount = visibleConditions.length;
+
+  useEffect(() => {
+    setActiveCond(0);
+  }, [filter]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const el = document.documentElement;
+      const max = el.scrollHeight - el.clientHeight;
+      setProgress(max > 0 ? el.scrollTop / max : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (condHovered || condCount <= 1) return;
+    const t = setInterval(() => setActiveCond((a) => (a + 1) % condCount), 4500);
+    return () => clearInterval(t);
+  }, [condHovered, condCount]);
+
+  useEffect(() => {
+    if (slidePaused) return;
+    const t = setInterval(() => setSlide((s) => (s + 1) % PHONE_SLIDES.length), 5000);
+    return () => clearInterval(t);
+  }, [slidePaused]);
+
+  useEffect(() => {
+    if (premiumPaused) return;
+    const t = setInterval(() => setPremium((p) => (p + 1) % PREMIUM_FEATURES.length), 5000);
+    return () => clearInterval(t);
+  }, [premiumPaused]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPortalModal(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // GSAP scroll animations: hero intro, staggered reveals, parallax
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from("[data-hero-anim]", {
+        opacity: 0,
+        y: 28,
+        duration: 0.8,
+        stagger: 0.12,
+        ease: "power3.out",
+        delay: 0.2,
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+        gsap.from(el, {
+          opacity: 0,
+          y: 36,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: { trigger: el, start: "top 85%", once: true },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal-group]").forEach((group) => {
+        gsap.from(group.querySelectorAll("[data-reveal-item]"), {
+          opacity: 0,
+          y: 24,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: "power3.out",
+          scrollTrigger: { trigger: group, start: "top 85%", once: true },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { yPercent: -6 },
+          {
+            yPercent: 6,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el.closest("section") ?? el,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      });
+    });
+    return () => ctx.revert();
+  }, []);
+
+  const scrollTo = (href: string) => {
+    setMenuOpen(false);
+    const el = document.querySelector(href);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const condCardStyle = (idx: number) => {
+    const n = condCount;
+    let diff = idx - activeCond;
+    if (diff > n / 2) diff -= n;
+    if (diff < -n / 2) diff += n;
+    const abs = Math.abs(diff);
+    if (abs === 0)
+      return { transform: "translateX(-50%) translateZ(0px) rotateY(0deg) scale(1)", zIndex: 30, opacity: 1, pointerEvents: "auto" as const };
+    if (abs === 1)
+      return { transform: `translateX(calc(-50% + ${diff * 250}px)) translateZ(-90px) rotateY(${-diff * 22}deg) scale(0.88)`, zIndex: 20, opacity: 0.85, pointerEvents: "auto" as const };
+    if (abs === 2)
+      return { transform: `translateX(calc(-50% + ${diff * 440}px)) translateZ(-180px) rotateY(${-diff * 34}deg) scale(0.75)`, zIndex: 10, opacity: 0.45, pointerEvents: "auto" as const };
+    return { transform: `translateX(calc(-50% + ${diff * 520}px)) translateZ(-260px) rotateY(${-diff * 40}deg) scale(0.65)`, zIndex: 1, opacity: 0, pointerEvents: "none" as const };
+  };
+
+  const modalData = portalModal ? PORTAL_CATEGORIES[portalModal] : null;
+  const ModalIcon = modalData?.icon ?? Hospital;
+
+  return (
+    <div className="welcome-screen min-h-screen flex flex-col bg-light-surface text-light-on-surface font-body antialiased">
+      <div
+        className="fixed top-0 left-0 right-0 h-[3px] bg-light-primary z-50 pointer-events-none origin-left"
+        style={{ transform: `scaleX(${progress})` }}
+        aria-hidden="true"
+      />
+
+      <div className="bg-light-surface-container-low border-b border-light-outline-variant/40">
+        <div className="max-w-7xl mx-auto px-page-margin py-2 flex items-center justify-between gap-gutter-md">
+          <span className="font-label text-label-md text-light-on-surface-variant">AIMHER Health Clinical Decision Support Platform</span>
+          <div className="flex items-center gap-gutter-lg">
+            <a href="#patient-portal" onClick={(e) => { e.preventDefault(); scrollTo("#patient-portal"); }} className="font-label text-label-md text-light-primary border-b-2 border-light-primary pb-0.5">
+              For Patients
+            </a>
+            <a href="#portals" onClick={(e) => { e.preventDefault(); scrollTo("#portals"); }} className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change">
+              Healthcare Professionals
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant/40">
+        <div className="max-w-7xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+          <Logo variant="full" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="shrink-0" />
+
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-gutter-xl">
+            {NAV_LINKS.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={(e) => { e.preventDefault(); scrollTo(l.href); }}
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-gutter-sm">
+            <button
+              onClick={() => navigate("/login")}
+              className="hidden sm:inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => navigate("/signup")}
+              className="inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container"
+            >
+              Create Account
+            </button>
+            <button
+              className="md:hidden p-2 text-light-on-surface"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+        {menuOpen && (
+          <nav className="md:hidden border-t border-light-outline-variant/40 px-page-margin py-3 flex flex-col gap-1 bg-light-surface-container-lowest" aria-label="Mobile">
+            {NAV_LINKS.map((l) => (
+              <button
+                key={l.href}
+                onClick={() => scrollTo(l.href)}
+                className="text-left font-label text-label-lg text-light-on-surface-variant hover:text-light-primary py-2"
+              >
+                {l.label}
+              </button>
+            ))}
+            <button onClick={() => { setMenuOpen(false); navigate("/login"); }} className="text-left font-label text-label-lg text-light-on-surface py-2">
+              Sign In
+            </button>
+          </nav>
+        )}
+      </header>
+
+      <main id="top" className="flex-1">
+        <section className="relative overflow-hidden bg-light-inverse-surface">
+          <img src={heroImage} alt="Woman checking her daily hormonal and reproductive health metrics on her smartphone in a sunlit living room" data-parallax className="absolute inset-0 w-full h-full object-cover object-center" />
+          <HeroThreeBackdrop />
+          <div className="absolute inset-0 bg-gradient-to-r from-light-inverse-surface/90 via-light-inverse-surface/70 to-light-inverse-surface/20" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-page-margin py-16 md:py-24">
+            <div className="max-w-2xl flex flex-col gap-gutter-lg">
+              <div className="flex flex-wrap items-center gap-gutter-sm" data-hero-anim>
+                {["PMHRS", "PMOS (Women)", "MAMH (Men)"].map((b) => (
+                  <span key={b} className="inline-flex items-center px-3 py-1 rounded-full bg-light-surface-container-lowest/90 text-light-primary font-label text-label-md">
+                    {b}
+                  </span>
+                ))}
+              </div>
+              <h1 data-hero-anim className="font-display text-display-lg-mobile md:text-display-lg text-light-on-primary text-balance">
+                Clearer insights into your hormonal, endocrine, reproductive &amp; Mental health
+              </h1>
+              <p data-hero-anim className="font-body text-body-lg text-light-inverse-on-surface max-w-prose text-pretty">
+                Clinical-grade AI monitoring for early detection, risk stratification, and digital triage of Polyendocrine Metabolic Ovarian Syndrome (PMOS) for Women and Metabolic Associated Hypogonadism (MAMH) for Men—right from your smartphone or wearable.
+              </p>
+              <div data-hero-anim className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+                <button
+                  onClick={() => navigate("/signup")}
+                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container"
+                >
+                  Create Patient Account <ArrowRight className="text-title-md" />
+                </button>
+                <button
+                  onClick={() => navigate("/login")}
+                  className="inline-flex items-center justify-center px-gutter-lg py-3 rounded-lg bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+                >
+                  Sign in to your account
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="overview" className="relative overflow-hidden py-section bg-gradient-to-br from-light-secondary-container/45 via-light-surface-container-lowest to-light-tertiary-container/25">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-light-inverse-primary/25 blur-3xl" />
+            <div className="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-light-tertiary-container/20 blur-3xl" />
+            <div className="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-light-secondary-container/40 blur-3xl" />
+          </div>
+          <div className="relative max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
+            <div data-reveal className="lg:col-span-6 flex flex-col gap-gutter-md h-full">
+              <div className="flex-1 min-h-72 overflow-hidden rounded-xl border border-light-outline-variant/40 bg-light-surface-container-lowest">
+                <img src={vitalsImage} alt="Smiling Black woman holding her smartphone showing the health vitals dashboard app while wearing a smartwatch" className="w-full h-full object-cover object-top" />
+              </div>
+
+              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="font-mono text-label-md text-light-on-surface">AI-MSHM · Lead II · 25mm/s</span>
+                  <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">
+                    <span className="w-2 h-2 rounded-full bg-light-primary animate-pulse" aria-hidden="true" />
+                    Recording
+                  </span>
+                </div>
+                <div className="relative h-14 w-full overflow-hidden rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest ecg-grid" aria-hidden="true">
+                  <div className="ecg-track flex w-[200%] h-full">
+                    {[0, 1].map((i) => (
+                      <svg key={i} className="w-1/2 h-full shrink-0" viewBox="0 0 600 56" preserveAspectRatio="none" fill="none">
+                        <defs>
+                          <filter id="ecg-glow-1" x="-5%" y="-20%" width="110%" height="140%">
+                            <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#15803D" floodOpacity="0.45" />
+                          </filter>
+                        </defs>
+                        <path d={ECG_PATH} stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" filter="url(#ecg-glow-1)" />
+                        <circle cx="552" cy="40" r="3" fill="#15803D" filter="url(#ecg-glow-1)" />
+                      </svg>
+                    ))}
+                  </div>
+                  <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-light-surface-container-lowest to-transparent" />
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-light-surface-container-lowest to-transparent" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+                  {([
+                    ["Heart Rate", "72 bpm", "Normal sinus", true],
+                    ["RMSSD", "38.2 ms", "HRV index", false],
+                    ["SpO₂", "98%", "rPPG derived", false],
+                    ["QRS", "94 ms", "Within limits", true],
+                  ] as const).map(([label, value, sub, accent]) => (
+                    <div key={label} className="bg-light-surface-container-low rounded-md p-3 border border-light-outline-variant">
+                      <p className="font-label text-label-md text-light-on-surface">{label}</p>
+                      <p className="font-mono text-title-lg text-light-on-surface tabular-nums">{value}</p>
+                      <p className={`font-body text-body-sm ${accent ? "text-light-primary font-medium" : "text-light-on-surface-variant"}`}>{sub}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 flex flex-col justify-between gap-gutter-lg h-full">
+              <div data-reveal className="flex flex-col gap-gutter-sm">
+                <span className="font-label text-label-md text-light-primary uppercase tracking-wider">Platform Capabilities</span>
+                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+                  All your vitals and risk insights at a glance
+                </h2>
+                <p className="font-body text-body-lg text-light-on-surface max-w-prose text-pretty">
+                  Connect wearables, smartphone readings, and laboratory results in one calm dashboard so you and your doctor can spot patterns early.
+                </p>
+              </div>
+              <div data-reveal-group className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm flex-1">
+                {CAPABILITIES.map((c) => (
+                  <div
+                    key={c.title}
+                    data-reveal-item
+                    className="flex items-start gap-gutter-sm p-3.5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm"
+                  >
+                    <div className="p-2 rounded-md bg-light-secondary-container text-light-primary shrink-0">
+                      <c.icon className="text-title-lg" />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-headline text-title-md text-light-on-surface">{c.title}</h3>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{c.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="app-features"
+          className="py-section bg-light-primary text-light-on-primary"
+          onMouseEnter={() => setSlidePaused(true)}
+          onMouseLeave={() => setSlidePaused(false)}
+        >
+          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-sm">
+              <span className="font-label text-label-md text-light-on-primary-container">Special Offer</span>
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary text-balance">
+                What you get with AIMHER Health, for free
+              </h2>
+              <p className="font-body text-body-md text-light-on-primary-container text-pretty">
+                Explore full AIMHER Health vitals monitoring, risk stratification, and clinical reports for free—no wearable required.
+              </p>
+            </div>
+
+            <div data-reveal className="lg:col-span-4 flex justify-center">
+              <div className="w-64 bg-light-inverse-surface rounded-xl p-2 border-2 border-light-outline/40 shadow-lg">
+                <div className="bg-light-surface-container-lowest text-light-on-surface rounded-lg overflow-hidden flex flex-col min-h-[380px]">
+                  <div className="px-3 py-2.5 bg-light-surface border-b border-light-outline-variant/40 flex items-center justify-between">
+                    <span className="font-headline text-label-lg text-light-primary">AIMHER</span>
+                    <div className="flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant">
+                      <span className="px-1.5 py-0.5 rounded-sm bg-light-surface-container">Day</span>
+                      <span className="px-1.5 py-0.5 rounded-sm bg-light-primary text-light-on-primary">Month</span>
+                    </div>
+                  </div>
+
+                  {slide === 0 && (
+                    <div className="p-3 flex flex-col gap-3 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-label text-label-md text-light-on-surface-variant">29 May – 27 Jun</span>
+                        <span className="font-label text-label-sm text-light-primary">Normal</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {([
+                          ["Heart Rate", "72 bpm"],
+                          ["HRV (RMSSD)", "38.2 ms"],
+                          ["SpO₂", "98%"],
+                          ["Cycle Day", "Day 14"],
+                        ] as const).map(([l, v], i) => (
+                          <div key={l} className="p-2.5 rounded-md bg-light-surface border border-light-outline-variant/40">
+                            <p className="font-label text-label-sm text-light-on-surface-variant">{l}</p>
+                            <p className={`font-mono text-title-md tabular-nums ${i === 3 ? "text-light-primary" : "text-light-on-surface"}`}>{v}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-auto p-2.5 rounded-md bg-light-secondary-container/50 flex items-center justify-between">
+                        <span className="font-label text-label-sm text-light-on-secondary-container">30-Day Trend</span>
+                        <span className="font-label text-label-sm text-light-primary">Stable</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {slide === 1 && (
+                    <div className="p-3 flex flex-col gap-3 flex-1">
+                      <div className="p-3 rounded-md bg-light-secondary-container/60 flex items-center justify-between">
+                        <div>
+                          <p className="font-label text-label-sm text-light-on-secondary-container">PMOS Risk Index</p>
+                          <p className="font-headline text-title-lg text-light-primary tabular-nums">Low · 14%</p>
+                        </div>
+                        <BadgeCheck className="text-light-primary text-headline-md" />
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <p className="font-label text-label-sm text-light-on-surface-variant uppercase">Key SHAP Drivers</p>
+                        {([
+                          ["HRV Stability", "+0.42"],
+                          ["Resting Heart Rate", "+0.28"],
+                          ["Cycle Regularity", "+0.19"],
+                        ] as const).map(([l, v]) => (
+                          <div key={l} className="p-2 rounded-md bg-light-surface border border-light-outline-variant/40 flex items-center justify-between">
+                            <span className="font-body text-body-sm text-light-on-surface">{l}</span>
+                            <span className="font-mono text-label-sm text-light-primary tabular-nums">{v}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {slide === 2 && (
+                    <div className="p-3 bg-light-surface-dim/50 flex flex-col justify-center flex-1">
+                      <div className="bg-light-surface-container-lowest rounded-md p-3 border border-light-outline-variant shadow-sm flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-headline text-label-lg text-light-on-surface">Export Clinical Report</span>
+                          <X className="text-body-md text-light-on-surface-variant" />
+                        </div>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          Share structured vitals and PMOS/MAMH screening summaries with your doctor.
+                        </p>
+                        {([
+                          ["Format", "PDF + HL7 FHIR"],
+                          ["Range", "Last 30 days"],
+                        ] as const).map(([l, v]) => (
+                          <div key={l} className="p-2 rounded-sm bg-light-surface border border-light-outline-variant/40 flex items-center justify-between">
+                            <span className="font-label text-label-sm text-light-on-surface-variant">{l}</span>
+                            <span className="font-mono text-label-sm text-light-on-surface">{v}</span>
+                          </div>
+                        ))}
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <span className="text-center py-1.5 rounded-sm bg-light-surface-container text-light-on-surface font-label text-label-sm">Cancel</span>
+                          <span className="text-center py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Download</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {slide === 3 && (
+                    <div className="p-3 flex flex-col gap-2.5 flex-1">
+                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">Daily Health Tip</span>
+                      <div className="p-3 rounded-md bg-light-secondary-container/60 flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Lightbulb className="text-light-primary text-title-md" />
+                          <span className="font-headline text-label-lg text-light-on-surface">Luteal Phase Recovery</span>
+                        </div>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          Aim for 7.5+ hours of sleep tonight and magnesium-rich greens to support steady overnight HRV.
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-md bg-light-surface border border-light-outline-variant/40 flex items-center justify-between">
+                        <span className="font-label text-label-sm text-light-on-surface-variant">Daily Streak</span>
+                        <span className="font-mono text-label-sm text-light-primary tabular-nums">12 Days</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-lg">
+              <div className="bg-light-primary-container text-light-on-primary rounded-tl-sm rounded-bl-sm rounded-tr-xl rounded-br-xl p-gutter-xl min-h-48 flex flex-col justify-center">
+                <div key={slide} className="flex flex-col gap-gutter-sm">
+                  <h3 className="font-headline text-title-lg text-light-on-primary">{PHONE_SLIDES[slide].title}</h3>
+                  <p className="font-body text-body-md text-light-on-primary-container text-pretty">{PHONE_SLIDES[slide].body}</p>
+                </div>
+              </div>
+              <CarouselControls
+                count={PHONE_SLIDES.length}
+                active={slide}
+                onPrev={() => setSlide((s) => (s - 1 + PHONE_SLIDES.length) % PHONE_SLIDES.length)}
+                onNext={() => setSlide((s) => (s + 1) % PHONE_SLIDES.length)}
+                onDot={setSlide}
+                ariaLabel="Feature carousel controls"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section id="conditions" className="py-section bg-light-surface">
+          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+              <div className="flex flex-col gap-gutter-sm max-w-2xl">
+                <span className="font-label text-label-md text-light-primary uppercase tracking-wider">Conditions AIMHER Health Monitors</span>
+                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+                  Focused screening across hormonal and metabolic health
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter condition domains">
+                {CONDITION_FILTERS.map((f) => {
+                  const selected = filter === f.key;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setFilter(f.key)}
+                      className={`inline-flex items-center px-3 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change ${
+                        selected
+                          ? "bg-light-primary text-light-on-primary"
+                          : "bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="relative w-full min-h-[430px] overflow-hidden py-2"
+              style={{ perspective: "1200px" }}
+              onMouseEnter={() => setCondHovered(true)}
+              onMouseLeave={() => setCondHovered(false)}
+            >
+              {visibleConditions.map((c, idx) => {
+                const style = condCardStyle(idx);
+                const Icon = c.icon;
+                return (
+                  <article
+                    key={c.category}
+                    onClick={() => setActiveCond(idx)}
+                    className="absolute top-0 left-1/2 w-72 overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-lg shadow-md flex flex-col cursor-pointer transition-all duration-[550ms] ease-[cubic-bezier(0.2,0,0,1)]"
+                    style={{ ...style, transformStyle: "preserve-3d", backfaceVisibility: "hidden" }}
+                  >
+                    <img src={c.img} alt={c.imgAlt} className="w-full h-36 object-cover object-top" />
+                    <div className="p-gutter-md flex flex-col gap-gutter-sm">
+                      <header className="flex items-center gap-gutter-xs">
+                        <Icon className="text-light-primary text-title-lg shrink-0" />
+                        <h3 className="font-headline text-title-md text-light-on-surface">{c.title}</h3>
+                      </header>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{c.desc}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {c.tags.map((t) => (
+                          <span key={t} className="px-2 py-0.5 rounded-full bg-light-secondary-container/60 text-light-on-secondary-container font-label text-label-sm">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-center gap-gutter-md" aria-label="Conditions 3D carousel controls">
+              <button
+                type="button"
+                aria-label="Previous condition"
+                onClick={() => setActiveCond((a) => (a - 1 + condCount) % condCount)}
+                className="w-10 h-10 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+              >
+                <ChevronLeft className="text-title-md" />
+              </button>
+              <div className="flex items-center gap-gutter-sm" role="tablist" aria-label="Select condition">
+                {visibleConditions.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Condition ${i + 1}`}
+                    aria-selected={i === activeCond}
+                    onClick={() => setActiveCond(i)}
+                    className={`w-2.5 h-2.5 rounded-full transition-colors duration-state-change ${i === activeCond ? "bg-light-primary" : "bg-light-outline-variant"}`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Next condition"
+                onClick={() => setActiveCond((a) => (a + 1) % condCount)}
+                className="w-10 h-10 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+              >
+                <ChevronRight className="text-title-md" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="portals" className="relative py-section bg-light-surface-container-lowest">
+          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+              <div data-reveal className="lg:col-span-6 overflow-hidden rounded-xl border border-light-outline-variant/40">
+                <img src={portalImage} alt="Black female physician reviewing health insights on a tablet with a smiling Black patient in a bright clinic" data-parallax className="w-full h-72 md:h-96 object-cover object-top" />
+              </div>
+              <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
+                <div data-reveal className="flex flex-col gap-gutter-sm">
+                  <span className="font-label text-label-md text-light-primary uppercase tracking-wider">Healthcare Portals</span>
+                  <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+                    Choose the portal built for your care setting
+                  </h2>
+                  <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+                    Whether you are tracking your own wellness at home or managing screening across a hospital network, start in the right workspace.
+                  </p>
+                </div>
+
+                <article
+                  data-reveal
+                  id="patient-portal"
+                  onClick={() => setPortalModal("direct-patient")}
+                  className="cursor-pointer bg-light-surface border border-light-primary/30 rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+                >
+                  <div className="flex flex-col gap-gutter-xs">
+                    <header className="flex items-center justify-between gap-gutter-sm">
+                      <h3 className="font-headline text-title-lg text-light-on-surface">Direct Patient Portal</h3>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+                        Most Popular
+                      </span>
+                    </header>
+                    <p className="font-body text-body-md text-light-on-surface-variant">
+                      For individuals seeking daily health tracking, personalized risk assessment, and hormonal wellness monitoring.
+                    </p>
+                  </div>
+                  <footer>
+                    <span className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+                      Open Direct Patient Portal <ArrowRight className="text-title-md" />
+                    </span>
+                  </footer>
+                </article>
+              </div>
+            </div>
+
+            <div data-reveal-group className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+              {(
+                [
+                  ["private-healthcare", "Private Healthcare Portal", "Private clinics, hospitals, and teaching hospitals serving patients directly."],
+                  ["insurance-hmo", "Health Insurance & HMOs Portal", "Health Management Organizations and insurers supporting preventative coverage."],
+                  ["public-health", "Government & Public Health Portal", "Primary, State, and Federal healthcare facilities serving communities nationwide."],
+                  ["system-admin", "System Administration Portal", "Manage system-wide settings, users, analytics, and security policies."],
+                ] as const
+              ).map(([key, title, desc]) => (
+                <button
+                  key={key}
+                  type="button"
+                  data-reveal-item
+                  onClick={() => setPortalModal(key)}
+                  className="text-left h-full bg-light-surface border border-light-outline-variant/40 rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
+                >
+                  <div className="flex flex-col gap-gutter-xs w-full">
+                    <header className="flex items-center justify-between gap-gutter-sm">
+                      <h3 className="font-headline text-title-lg text-light-on-surface">{title}</h3>
+                      <ArrowUpRight className="text-light-primary text-title-lg shrink-0" />
+                    </header>
+                    <p className="font-body text-body-md text-light-on-surface-variant">{desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {portalModal && modalData && (
+            <div
+              className="fixed inset-0 z-40 flex items-center justify-center p-gutter-lg bg-light-scrim/60 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="portal-modal-title"
+              onClick={() => setPortalModal(null)}
+            >
+              <div
+                className="modal-pop-in w-full max-w-2xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-gutter-md p-gutter-lg border-b border-light-outline-variant/40 bg-light-surface-container-low">
+                  <div className="flex items-center gap-gutter-md">
+                    <div className="w-11 h-11 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0">
+                      <ModalIcon className="text-title-lg" />
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <h3 id="portal-modal-title" className="font-headline text-title-lg text-light-on-surface">{modalData.title}</h3>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{modalData.subtitle}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close portal modal"
+                    onClick={() => setPortalModal(null)}
+                    className="w-9 h-9 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change shrink-0"
+                  >
+                    <X className="text-title-md" />
+                  </button>
+                </div>
+                <div className="p-gutter-lg flex flex-col gap-gutter-sm">
+                  {modalData.items.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => { setPortalModal(null); navigate(item.to); }}
+                      className="flex items-center justify-between gap-gutter-md p-gutter-md rounded-lg bg-light-surface border border-light-outline-variant/50 hover:border-light-primary/60 hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change text-left"
+                    >
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-headline text-title-md text-light-on-surface">{item.name}</span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant">{item.desc}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-label text-label-lg text-light-primary shrink-0">
+                        Login <ArrowRight className="text-title-md" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section
+          id="premium-features"
+          className="py-section bg-light-primary text-light-on-primary"
+          onMouseEnter={() => setPremiumPaused(true)}
+          onMouseLeave={() => setPremiumPaused(false)}
+        >
+          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-sm">
+              <span className="font-label text-label-md text-light-on-primary-container">AIMHER Health Premium</span>
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary text-balance">
+                Premium subscription for advanced features
+              </h2>
+              <p className="font-body text-body-md text-light-on-primary-container text-pretty">
+                Additional features exclusive to Premium help you stay proactive about your hormonal and cardiometabolic health. These include:
+              </p>
+            </div>
+
+            <div data-reveal className="lg:col-span-4 flex justify-center">
+              <div className="w-64 bg-light-inverse-surface rounded-xl p-2 border-2 border-light-outline/40 shadow-lg">
+                <div className="bg-light-surface-container-lowest text-light-on-surface rounded-lg overflow-hidden flex flex-col min-h-[380px]">
+                  <div className="px-3 py-2.5 bg-light-surface border-b border-light-outline-variant/40 flex items-center justify-between">
+                    <span className="font-headline text-label-lg text-light-primary">AIMHER+</span>
+                    <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Premium</span>
+                  </div>
+
+                  {premium === 0 && (
+                    <div className="p-3 flex flex-col gap-2.5 flex-1">
+                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">Today’s Reminders</span>
+                      {([
+                        ["Metformin 500mg", "08:00 · With breakfast", true],
+                        ["Myo-Inositol", "12:30 · Afternoon", true],
+                        ["Vitamin D3", "20:00 · Upcoming", false],
+                      ] as const).map(([name, time, done]) => (
+                        <div key={name} className={`p-2.5 rounded-md bg-light-surface border flex items-center justify-between ${done ? "border-light-outline-variant/40" : "border-light-primary/40"}`}>
+                          <div>
+                            <p className="font-label text-label-md text-light-on-surface">{name}</p>
+                            <p className={`font-mono text-label-sm tabular-nums ${done ? "text-light-on-surface-variant" : "text-light-primary"}`}>{time}</p>
+                          </div>
+                          {done ? <CheckCircle2 className="text-light-primary text-title-lg" /> : <Clock className="text-light-on-surface-variant text-title-lg" />}
+                        </div>
+                      ))}
+                      <div className="mt-auto p-2.5 rounded-md bg-light-secondary-container/50 flex items-center justify-between">
+                        <span className="font-label text-label-sm text-light-on-secondary-container">Weekly Adherence</span>
+                        <span className="font-mono text-label-sm text-light-primary tabular-nums">96%</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {premium === 1 && (
+                    <div className="p-3 flex flex-col gap-2.5 flex-1">
+                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">90-Day Deep Insights</span>
+                      <div className="p-3 rounded-md bg-light-secondary-container/60 flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-light-on-secondary-container">Luteal HRV Pattern</span>
+                        <p className="font-headline text-title-md text-light-primary">Improved +12% vs. Q1</p>
+                      </div>
+                      <div className="p-2.5 rounded-md bg-light-surface border border-light-outline-variant/40 flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-light-on-surface-variant">Metabolic Stability</span>
+                        <p className="font-body text-body-sm text-light-on-surface">Resting HR &amp; sleep recovery aligned across 3 consecutive cycles.</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {premium === 2 && (
+                    <div className="p-3 flex flex-col gap-2.5 flex-1">
+                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">Scheduled Care Team Sync</span>
+                      <div className="p-3 rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+                        <div className="flex items-center gap-2">
+                          <Send className="text-light-primary text-title-lg" />
+                          <span className="font-headline text-label-lg text-light-on-surface">Auto-Send Report</span>
+                        </div>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          Monthly consolidated PDF &amp; FHIR summary sent to Dr. A. Okafor (OB/GYN).
+                        </p>
+                        <span className="inline-flex items-center justify-center py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Active · 1st of Month</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-lg">
+              <div className="bg-light-primary-container text-light-on-primary rounded-tl-sm rounded-bl-sm rounded-tr-xl rounded-br-xl p-gutter-xl min-h-48 flex flex-col justify-center">
+                <div key={premium} className="flex flex-col gap-gutter-sm">
+                  <h3 className="font-headline text-title-lg text-light-on-primary">{PREMIUM_FEATURES[premium].title}</h3>
+                  <p className="font-body text-body-md text-light-on-primary-container text-pretty">{PREMIUM_FEATURES[premium].body}</p>
+                </div>
+              </div>
+              <CarouselControls
+                count={PREMIUM_FEATURES.length}
+                active={premium}
+                onPrev={() => setPremium((p) => (p - 1 + PREMIUM_FEATURES.length) % PREMIUM_FEATURES.length)}
+                onNext={() => setPremium((p) => (p + 1) % PREMIUM_FEATURES.length)}
+                onDot={setPremium}
+                ariaLabel="Premium feature carousel controls"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="py-section bg-light-surface text-light-on-surface">
+          <div data-reveal className="max-w-5xl mx-auto px-page-margin flex flex-col items-center gap-gutter-xl text-center">
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">See the Video</h2>
+              <p className="font-body text-body-lg text-light-on-surface-variant">How it works</p>
+            </div>
+            <div className="relative w-full overflow-hidden rounded-xl border border-light-outline-variant/50 bg-light-inverse-surface shadow-md">
+              <img src={videoImage} alt="Woman preparing a healthy meal in a bright kitchen, showing how AIMHER Health fits into daily life" className="w-full h-72 sm:h-96 md:h-[440px] object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/90 via-light-inverse-surface/65 to-light-inverse-surface/40" aria-hidden="true" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-gutter-md p-gutter-lg">
+                <button
+                  type="button"
+                  aria-label="Play video: How AIMHER Health works"
+                  className="w-16 h-16 rounded-full bg-light-surface-container-lowest/95 text-light-primary inline-flex items-center justify-center shadow-lg transition-transform duration-state-change ease-state-change hover:scale-105"
+                >
+                  <Play className="text-headline-lg fill-current" />
+                </button>
+                <p className="font-headline text-title-lg text-light-on-primary max-w-md text-balance">
+                  On top of daily wellness, get early clinical insights from home
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="create-account" className="relative overflow-hidden py-section bg-light-primary text-light-on-primary">
+          <div className="absolute inset-0 bg-gradient-to-r from-light-primary/90 via-light-primary/80 to-light-primary/65" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-page-margin flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-xl">
+            <div className="flex flex-col gap-gutter-sm max-w-2xl">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary text-balance">
+                Start monitoring your health with AI today
+              </h2>
+              <p className="font-body text-body-lg text-light-on-primary-container text-pretty">
+                Create your patient account in minutes. No wearable required to get started.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate("/signup")}
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-lg bg-light-surface-container-lowest text-light-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low shrink-0"
+            >
+              Create Patient Account <ArrowRight className="text-title-md" />
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer id="about" className="bg-light-surface-container-low border-t border-light-outline-variant/40 py-12">
+        <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+          <div className="md:col-span-5 flex flex-col gap-gutter-sm">
+            <Logo variant="full" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
+            <p className="font-body text-body-sm text-light-on-surface-variant max-w-sm">
+              AI-MSHM Clinical Decision Support System for early detection of PMHRS (PMOS &amp; MAMH) and associated cardiometabolic risks.
+            </p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              hello@aimherhealth.com · +234 812 9524 692 · Lagos, Nigeria
+            </p>
+          </div>
+
+          <div className="md:col-span-2 flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Platform</h3>
+            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+              {NAV_LINKS.slice(0, 3).map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} onClick={(e) => { e.preventDefault(); scrollTo(l.href); }} className="hover:text-light-primary">{l.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:col-span-2 flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Company</h3>
+            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+              {["About Us", "Blog", "Careers", "Contact Us"].map((l) => (
+                <li key={l}><a href="#about" className="hover:text-light-primary">{l}</a></li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Stay Updated</h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant">Get the latest AI health insights and updates.</p>
+            <form
+              className="flex items-center gap-gutter-xs"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <label htmlFor="newsletter-email" className="sr-only">Email address</label>
+              <input
+                id="newsletter-email"
+                type="email"
+                placeholder="you@example.com"
+                className="w-full px-3 py-2 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-sm text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus:border-light-primary"
+              />
+              <button
+                type="submit"
+                className="px-gutter-md py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0"
+              >
+                Subscribe
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-page-margin mt-10 pt-6 border-t border-light-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-light-on-surface-variant">
+          <span>© 2025 AIMHER Health. All rights reserved.</span>
+          <div className="flex items-center gap-gutter-lg">
+            {["Privacy Policy", "Terms of Use", "Cookie Notice"].map((l) => (
+              <a key={l} href="#about" className="hover:text-light-primary">{l}</a>
+            ))}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
