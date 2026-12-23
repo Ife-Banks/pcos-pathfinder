@@ -6,6 +6,7 @@ import { ArrowLeft, Camera, Activity } from 'lucide-react';
 import RppgCamera from '@/components/RppgCamera';
 import type { ReadinessState } from '@/components/RppgCamera';
 import { rppgService } from '@/services/rppgService';
+import { predictionService } from '@/services/predictionService';
 import type { RppgSessionPayload } from '@/components/RppgCamera';
 import { toast } from '@/hooks/use-toast';
 
@@ -80,6 +81,7 @@ const RppgCaptureScreen = () => {
 
     try {
       await rppgService.logSession(metrics);
+      triggerPredictions();
 
       scheduleNextCapture();
       toast({
@@ -91,6 +93,20 @@ const RppgCaptureScreen = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Mirrors mobile rppg_capture_screen._triggerPredictions — fire-and-forget,
+  // non-fatal so a prediction failure never blocks the saved session.
+  const triggerPredictions = () => {
+    Promise.allSettled([
+      rppgService.predictMetabolicCardio(),
+      rppgService.predictStressReproductive(),
+      rppgService.predictAnomaly(),
+      predictionService.triggerComprehensive(),
+    ]).then((results) => {
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed) console.warn(`rPPG predictions: ${failed} call(s) failed`);
+    });
   };
 
   const handleCaptureError = (error: string) => {
