@@ -34,7 +34,7 @@ const MorningCheckInFemale = () => {
   const navigate = useNavigate();
   const { isMale } = useUserGender();
   const { loading, error, todayStatus, sessionId, isAlreadyComplete, retrySession, submitMorningData, submitHRV, completeSession, autosave } = useCheckinSession('morning');
-  const [step, setStep] = useState<'form' | 'done' | 'error'>('form');
+  const [step, setStep] = useState<'form' | 'done' | 'error' | 'blocked'>('form');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [predictionsTriggered, setPredictionsTriggered] = useState(false);
@@ -58,6 +58,12 @@ const MorningCheckInFemale = () => {
 
   const hyperalgesiaIndex = (psqSkin + psqMuscle + psqBody) / 3;
   const hyperalgesiaSeverity = getHyperalgesiaBand(hyperalgesiaIndex);
+
+  // Morning window mirrors the backend _checkin_window_error rule and the
+  // dashboard's greyed-out tap: 5:00 AM – 11:59 AM local.
+  const currentHour = new Date().getHours();
+  const isMorningOpen = currentHour >= 5 && currentHour < 12;
+  const isBlocked = !isMorningOpen;
 
   const vitalityValues = [vitalityLibido, vitalityMentalDrive, vitalityErection].filter(
     (v): v is number => v !== null
@@ -99,14 +105,16 @@ const MorningCheckInFemale = () => {
   useEffect(() => {
     if (isAlreadyComplete || todayStatus?.morning_status === 'complete') {
       setStep('done');
+    } else if (isBlocked) {
+      setStep('blocked');
     }
-  }, [isAlreadyComplete, todayStatus]);
+  }, [isAlreadyComplete, todayStatus, isBlocked]);
 
   useEffect(() => {
-    if (error && !loading) {
+    if (error && !loading && !isBlocked) {
       setStep('error');
     }
-  }, [error, loading]);
+  }, [error, loading, isBlocked]);
 
   const handleSubmit = async () => {
     if (!sessionId) return;
@@ -416,6 +424,25 @@ const MorningCheckInFemale = () => {
     </motion.div>
   );
 
+  const renderBlocked = () => (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-8">
+      <div className="h-16 w-16 rounded-full bg-orange-100 flex items-center justify-center mx-auto mb-4">
+        <Sun className="h-8 w-8 text-orange-600" />
+      </div>
+      <h3 className="text-lg font-bold text-gray-900 mb-2">Morning Check-In Not Available</h3>
+      <p className="text-sm text-gray-500 mb-4">
+        Morning check-in is available from 5:00 AM until 12:00 PM.
+      </p>
+      <Button
+        onClick={() => navigate('/dashboard')}
+        className="w-full h-12 rounded-xl text-white font-semibold"
+        style={{ backgroundColor: TEAL_PRIMARY }}
+      >
+        Go to Dashboard
+      </Button>
+    </motion.div>
+  );
+
   const renderError = () => (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-8">
       <div className="h-16 w-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
@@ -461,7 +488,7 @@ const MorningCheckInFemale = () => {
             <div className="h-8 w-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-gray-500">Loading...</p>
           </div>
-        ) : step === 'error' ? renderError() : step === 'form' ? renderForm() : renderDone()}
+        ) : step === 'error' ? renderError() : step === 'blocked' ? renderBlocked() : step === 'form' ? renderForm() : renderDone()}
       </div>
     </div>
   );

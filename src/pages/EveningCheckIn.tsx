@@ -209,10 +209,10 @@ const EveningCheckInFemale = () => {
   }, [isAlreadyComplete, todayStatus, isBlocked]);
 
   useEffect(() => {
-    if (error && !loading) {
+    if (error && !loading && !isBlocked) {
       setStep('error');
     }
-  }, [error, loading]);
+  }, [error, loading, isBlocked]);
 
   const handleSubmit = async () => {
     if (!sessionId) return;
