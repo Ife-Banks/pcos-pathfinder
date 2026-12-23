@@ -179,7 +179,7 @@ const ClinicalSummaryScreen = () => {
   const params = latestLab?.interpretation?.parameters ?? {};
   const interp = latestLab?.interpretation ?? null;
 
-  const hormoneKeys = ['lh', 'fsh', 'amh', 'testosterone', 'dheas', 'tsh'];
+  const hormoneKeys = ['lh', 'fsh', 'amh', 'testosterone', 'dheas', 'tsh', 'progesterone', 'prolactin', 'estradiol'];
   const metabolicKeys = ['glucose', 'fasting_insulin', 'hba1c'];
   const lhFsh = (() => {
     const lh = values['lh'], fsh = values['fsh'];

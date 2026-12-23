@@ -242,6 +242,9 @@ const ClinicalReferralScreen = () => {
     ['fasting_insulin', 'Fasting Insulin', 'µIU/mL', '0'],
     ['hba1c', 'HbA1c', '%', '1'],
     ['tsh', 'TSH', 'mIU/L', '1'],
+    ['progesterone', 'Progesterone', 'ng/mL', '1'],
+    ['prolactin', 'Prolactin', 'ng/mL', '1'],
+    ['estradiol', 'Oestradiol', 'pg/mL', '0'],
   ];
   for (const [key, label, unit, digits] of labFindings) {
     const v = num(key);

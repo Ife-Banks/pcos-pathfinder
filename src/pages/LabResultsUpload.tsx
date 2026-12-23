@@ -33,6 +33,9 @@ const BIOMARKERS: Biomarker[] = [
   { key: "fasting_insulin", label: "Fasting Insulin", unit: "µIU/mL", placeholder: "Enter value", reference: "2–25" },
   { key: "hba1c", label: "HbA1c", unit: "%", placeholder: "Enter value", reference: "<5.7" },
   { key: "tsh", label: "TSH", unit: "mIU/L", placeholder: "Enter value", reference: "0.4–4.0" },
+  { key: "progesterone", label: "Progesterone", unit: "ng/mL", placeholder: "Enter value", reference: "1.0–15" },
+  { key: "prolactin", label: "Prolactin", unit: "ng/mL", placeholder: "Enter value", reference: "1.0–13" },
+  { key: "estradiol", label: "Oestradiol", unit: "pg/mL", placeholder: "Enter value", reference: "50–140" },
 ];
 
 const SYMPTOM_OPTIONS = [
@@ -162,7 +165,7 @@ const LabResultsUpload = () => {
         </button>
         <div className="flex-1">
           <h1 className="font-display text-lg font-bold text-foreground">Add Lab Results</h1>
-          <p className="text-xs text-muted-foreground">{filledCount}/9 biomarkers entered</p>
+          <p className="text-xs text-muted-foreground">{filledCount}/12 biomarkers entered</p>
         </div>
       </header>
 
