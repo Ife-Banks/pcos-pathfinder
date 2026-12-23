@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Sun, Info, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Sun, Info, Check, Loader2, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { useCheckinSession } from "@/hooks/useCheckinSession";
 import { useUserGender } from "@/hooks/useUserGender";
@@ -49,7 +48,7 @@ const MorningCheckInFemale = () => {
   const [genitalDiscomfort, setGenitalDiscomfort] = useState(0);
   const [urinarySymptoms, setUrinarySymptoms] = useState(0);
   const [lowerBackHip, setLowerBackHip] = useState(0);
-  const [nocturia, setNocturia] = useState('');
+  const [nocturia, setNocturia] = useState(0);
 
   // Male vitality trio — optional, null until the user rates them (10 = best)
   const [vitalityLibido, setVitalityLibido] = useState<number | null>(null);
@@ -78,7 +77,7 @@ const MorningCheckInFemale = () => {
         genital_discomfort_vas: genitalDiscomfort,
         urinary_symptoms_vas: urinarySymptoms,
         lower_back_hip_pain_vas: lowerBackHip,
-        ...(nocturia !== '' ? { nocturia_count: Math.min(10, Math.max(0, parseInt(nocturia, 10) || 0)) } : {}),
+        nocturia_count: nocturia,
         // Optional vitality items are omitted until rated so they never
         // overwrite a previously saved value with null.
         ...(vitalityLibido !== null ? { vitality_libido: vitalityLibido } : {}),
@@ -142,30 +141,6 @@ const MorningCheckInFemale = () => {
       await submitHRV(null);
     } catch {
       // HRV skip failure is non-blocking
-    }
-
-    try {
-      const result = await completeSession();
-      setPredictionsTriggered(result.predictions_triggered);
-      toast({ title: 'Morning check-in complete ✓', description: 'See you this evening!' });
-      navigate('/dashboard');
-    } catch (err: any) {
-      setSubmitError(err.message || 'Submission failed. Please try again.');
-      toast({ title: 'Submission failed', description: 'Please try again.', variant: 'destructive' });
-      setSubmitting(false);
-    }
-  };
-
-  const handleHRVSkip = async () => {
-    if (!sessionId) return;
-
-    setSubmitting(true);
-    setSubmitError(null);
-
-    try {
-      await submitHRV(null);
-    } catch {
-      // Non-blocking
     }
 
     try {
@@ -252,15 +227,25 @@ const MorningCheckInFemale = () => {
           <div className="mt-8 rounded-xl border border-gray-200 bg-white p-4">
             <label className="text-sm font-medium text-gray-700 block mb-1">Night-time voids (nocturia)</label>
             <p className="text-xs text-gray-500 mb-3">How many times did you wake to urinate last night?</p>
-            <Input
-              type="number"
-              min={0}
-              max={10}
-              placeholder="e.g. 1"
-              value={nocturia}
-              onChange={(e) => setNocturia(e.target.value)}
-              className="w-24"
-            />
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setNocturia((v) => Math.max(0, v - 1))}
+                disabled={nocturia <= 0}
+                className="h-9 w-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-40 hover:border-teal-400 transition-colors"
+                aria-label="Decrease"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <span className="text-lg font-bold text-gray-800 w-8 text-center">{nocturia}</span>
+              <button
+                onClick={() => setNocturia((v) => Math.min(10, v + 1))}
+                disabled={nocturia >= 10}
+                className="h-9 w-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-40 hover:border-teal-400 transition-colors"
+                aria-label="Increase"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -397,15 +382,6 @@ const MorningCheckInFemale = () => {
           style={{ backgroundColor: TEAL_PRIMARY }}
         >
           {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</> : 'Complete Morning Check-In'}
-        </Button>
-
-        <Button
-          variant="outline"
-          onClick={handleHRVSkip}
-          disabled={submitting || !sessionId}
-          className="w-full h-10 rounded-xl"
-        >
-          Skip HRV & Complete
         </Button>
       </div>
     </motion.div>
