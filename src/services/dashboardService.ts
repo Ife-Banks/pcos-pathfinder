@@ -1,5 +1,6 @@
 import axios from 'axios';
 import apiClient from '@/services/apiClient';
+import { rppgV8Service } from '@/services/rppgV8Service';
 
 const ensureSuccess = (body: any) => {
   const isSuccess = body?.success === true || body?.status === 'success' || body?.status === 200 || body?.status === 201;
@@ -425,9 +426,27 @@ export const dashboardService = {
   // NEW: Get latest rPPG session
   getLatestRppgSession: async () => {
     try {
-      const res = await rppgService.getSessions();
-      const sessions = res.data.sessions;
-      return sessions.length > 0 ? sessions[0] : null;
+      const [legacyResult, v8Result] = await Promise.allSettled([
+        rppgService.getSessions(),
+        rppgV8Service.getSessions(),
+      ]);
+      const legacy = legacyResult.status === 'fulfilled'
+        ? legacyResult.value.data?.sessions ?? []
+        : [];
+      const v8 = v8Result.status === 'fulfilled'
+        ? v8Result.value.data?.sessions ?? []
+        : [];
+      const sessions = [...legacy, ...v8] as Array<Record<string, unknown>>;
+      sessions.sort((a, b) => {
+        const aTimestamp = a.capturedAt ?? a.captured_at ?? a.createdAt ?? a.created_at;
+        const bTimestamp = b.capturedAt ?? b.captured_at ?? b.createdAt ?? b.created_at;
+        const at = typeof aTimestamp === 'string' ? Date.parse(aTimestamp) : 0;
+        const bt = typeof bTimestamp === 'string' ? Date.parse(bTimestamp) : 0;
+        return bt - at;
+      });
+      const latest = sessions[0];
+      const rmssd = Number(latest?.rmssd ?? latest?.rmssd_ms);
+      return Number.isFinite(rmssd) && rmssd > 0 ? { ...latest, rmssd } : null;
     } catch (error) {
       console.error('Error getting latest rPPG session:', error);
       return null;
@@ -437,7 +456,7 @@ export const dashboardService = {
   // NEW: Get today's dashboard summary (rPPG + mood + check-in in one call via Django proxy)
   getTodaySummary: async (): Promise<{
     rppg: { rmssd: number; mean_temp: number; mean_eda: number; asi?: number; session_type: string; session_quality?: string; captured_at: string; source?: 'v8' | 'legacy' } | null;
-    mood: { phq4_total: number; affect_quadrant: string; log_date: string; mood_valence?: number; ChronicStress?: number } | null;
+    mood: { phq4_total: number; phq4Total?: number; affect_quadrant: string; log_date: string; mood_valence?: number; moodCheckValence?: number | null; mood_check_valence?: number | null; affectValence?: number | null; affect_valence?: number | null; ChronicStress?: number } | null;
     checkin: {
       fatigue_vas?: number | null;
       hrv_rmssd?: number | null;

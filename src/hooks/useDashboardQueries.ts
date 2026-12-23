@@ -44,6 +44,15 @@ export const useTodaySummary = () => {
   });
 };
 
+export const useLatestRppgSession = () => {
+  return useQuery({
+    queryKey: ['latest-rppg-session'],
+    queryFn: () => dashboardService.getLatestRppgSession(),
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
+  });
+};
+
 export const useMoodHistory = () => {
   return useQuery({
     queryKey: ['mood-history'],
@@ -122,6 +131,7 @@ export const useDashboardData = () => {
   
   const checkinTodayQuery = useCheckinToday();
   const todaySummaryQuery = useTodaySummary();
+  const latestRppgSessionQuery = useLatestRppgSession();
   const moodHistoryQuery = useMoodHistory();
   const moodPredictionsQuery = useLatestMoodPredictions();
   useToolLogSync();
@@ -136,6 +146,7 @@ export const useDashboardData = () => {
     queryClient.invalidateQueries({ queryKey: ['ml-predictions'] });
     queryClient.invalidateQueries({ queryKey: ['checkin-today'] });
     queryClient.invalidateQueries({ queryKey: ['today-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['latest-rppg-session'] });
     queryClient.invalidateQueries({ queryKey: ['mood-predictions-latest'] });
   };
 
@@ -144,6 +155,7 @@ export const useDashboardData = () => {
     predictions: predictionsQuery,
     checkinToday: checkinTodayQuery,
     todaySummary: todaySummaryQuery,
+    latestRppgSession: latestRppgSessionQuery,
     moodHistory: moodHistoryQuery,
     moodPredictions: moodPredictionsQuery,
     morningCheckin: morningCheckinQuery,

@@ -214,6 +214,6 @@ export function formatTimeRemaining(ms: number): string {
 }
 
 export const TOOL_FREQUENCIES = {
-  affect: 1,   // hourly
-  focus: 4,    // 4-hourly
+  affect: 4,   // Mood Check: every 4 hours
+  focus: 1,    // Focus & Memory: hourly
 } as const;

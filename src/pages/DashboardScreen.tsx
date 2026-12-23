@@ -17,8 +17,8 @@ import { dashboardService, UserProfile, PredictionData } from "@/services/dashbo
 import { checkinService } from "@/services/checkinService";
 import { menstrualService, CriterionFlags } from "@/services/menstrualService";
 import { apiClient } from "@/services/apiClient";
-import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, moodLogIsToday, isToolDoneWithinWindow } from "@/utils/weekUtils";
-import { getHrvLabel, getFatigueLabel, getMoodLabel, getRiskSeverityLabel } from "@/utils/dashboardHelpers";
+import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, canLogNow, moodLogIsToday, isToolDoneWithinWindow } from "@/utils/weekUtils";
+import { getHrvLabel, getFatigueLabel, getRiskSeverityLabel } from "@/utils/dashboardHelpers";
 import { useDashboardData } from "@/hooks/useDashboardQueries";
 import logo from "@/assets/logo.png";
 import { AnimatePresence } from "framer-motion";
@@ -358,10 +358,16 @@ interface MenstrualSummary {
 }
 
 const DashboardScreen = () => {
+  const [, refreshContinuousStatus] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadCount } = useNotifications();
   const { user, logout } = useAuth();
+
+  useEffect(() => {
+    const timer = window.setInterval(() => refreshContinuousStatus((value) => value + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Redirect patients with incomplete onboarding back to onboarding
   useEffect(() => {
@@ -390,6 +396,7 @@ const DashboardScreen = () => {
     predictions: predictionsQuery,
     checkinToday: checkinTodayQuery,
     todaySummary: todaySummaryQuery,
+    latestRppgSession: latestRppgSessionQuery,
     moodHistory: moodHistoryQuery,
     moodPredictions: moodPredictionsQuery,
     morningCheckin: morningCheckinQuery,
@@ -443,6 +450,7 @@ const DashboardScreen = () => {
   const todayHrv = todaySummary?.hrv?.rmssd
     ?? todaySummary?.rppg?.rmssd
     ?? todaySummary?.checkin?.hrv_rmssd
+    ?? latestRppgSessionQuery.data?.rmssd
     ?? null;
 
   // Mood carry-forward (parity with mobile): when today has no mood log,
@@ -454,10 +462,6 @@ const DashboardScreen = () => {
   // flags alone would show "due" forever for check-ins done on another
   // device (or another browser).
   const todayMoodLog = moodLogs.find(moodLogIsToday) ?? null;
-  const serverAffectDone =
-    todayMoodLog?.affectValence != null || todayMoodLog?.affect_valence != null;
-  const serverFocusDone =
-    todayMoodLog?.cognitiveLoadScore != null || todayMoodLog?.cognitive_load_score != null;
   const serverPhq4Done =
     todayMoodLog?.phq4Total != null || todayMoodLog?.phq4_total != null ||
     todayMoodLog?.phq4Item1 != null || todayMoodLog?.phq4_item1 != null;
@@ -470,8 +474,7 @@ const DashboardScreen = () => {
     (isToolCompleteToday('phq4') || serverPhq4Done) &&
     (isToolCompleteToday('sleep') || serverSleepDone);
   const dailyContinuousComplete =
-    (isToolCompleteToday('affect') || serverAffectDone) &&
-    (isToolCompleteToday('focus') || serverFocusDone);
+    !canLogNow('affect', 4) && !canLogNow('focus', 1);
 
   const moodFallback =
     moodLogs.find(moodLogIsToday) ??
@@ -482,10 +485,39 @@ const DashboardScreen = () => {
   const moodFallbackFatigue =
     moodFallback?.mentalFatigue ?? moodFallback?.mental_fatigue ?? null;
 
-  const moodDisplayValence =
-    todaySummary?.mood?.mood_valence ??
+  const moodCheckValence =
+    todaySummary?.mood?.moodCheckValence ??
+    todaySummary?.mood?.mood_check_valence ??
+    moodFallback?.moodCheckValence ??
+    moodFallback?.mood_check_valence ??
+    null;
+  // Keep the Mood tile's source and interpretation aligned with mobile:
+  // raw Mood Check (1–9), then PHQ-4 total, then legacy affect (1–3).
+  const affectValence =
     todaySummary?.mood?.affectValence ??
+    todaySummary?.mood?.affect_valence ??
     moodFallbackValence;
+  const phq4Total =
+    todaySummary?.mood?.phq4Total ??
+    todaySummary?.mood?.phq4_total ??
+    moodFallback?.phq4Total ??
+    moodFallback?.phq4_total ??
+    null;
+  const moodDisplayValence = moodCheckValence ?? phq4Total ?? affectValence;
+  const moodDisplayLabel = moodCheckValence != null
+    ? (Number(moodCheckValence) >= 7 ? 'Positive' : Number(moodCheckValence) >= 4 ? 'Neutral' : 'Negative')
+    : phq4Total != null
+      ? (() => {
+          const score = Number(phq4Total) / 12;
+          if (score <= 0.2) return 'Minimal';
+          if (score <= 0.4) return 'Mild';
+          if (score <= 0.6) return 'Moderate';
+          if (score <= 0.8) return 'Severe';
+          return 'Extreme';
+        })()
+      : affectValence != null
+        ? ({ 1: 'Negative', 2: 'Neutral', 3: 'Positive' } as Record<number, string>)[Number(affectValence)] ?? '—'
+        : null;
   const fatigueDisplay =
     todaySummary?.checkin?.fatigue_vas && todaySummary.checkin.fatigue_vas > 0
       ? todaySummary.checkin.fatigue_vas
@@ -1450,12 +1482,12 @@ const DashboardScreen = () => {
               icon={Sun}
               value={moodDisplayValence != null ? Number(moodDisplayValence).toFixed(0) : null}
               label="Mood"
-              severity={moodDisplayValence != null ? getMoodLabel(Number(moodDisplayValence)) : null}
+              severity={moodDisplayLabel}
               iconColor="text-purple-500"
             />
             <MetricCard
               icon={TrendingUp}
-              value={fatigueDisplay != null ? Number(fatigueDisplay).toFixed(1) : morningComplete ? '✓' : null}
+              value={fatigueDisplay != null ? Number(fatigueDisplay).toFixed(0) : morningComplete ? '✓' : null}
               label="Fatigue"
               severity={fatigueDisplay != null ? getFatigueLabel(Number(fatigueDisplay)) : null}
               iconColor="text-amber-500"

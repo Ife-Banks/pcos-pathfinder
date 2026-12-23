@@ -90,9 +90,9 @@ const DailyContinuousScreen = () => {
       gradient: "bg-purple-500",
       completed: todayStatus.affect_completed === true,
       frequency: "Every 4 hours",
-      intervalHours: TOOL_FREQUENCIES.focus, // 4 hours
-      canLog: canLogNow('affect', TOOL_FREQUENCIES.focus),
-      timeUntilNext: getTimeUntilNextLog('affect', TOOL_FREQUENCIES.focus),
+      intervalHours: TOOL_FREQUENCIES.affect,
+      canLog: canLogNow('affect', TOOL_FREQUENCIES.affect),
+      timeUntilNext: getTimeUntilNextLog('affect', TOOL_FREQUENCIES.affect),
     },
     {
       id: "focus",
@@ -104,9 +104,9 @@ const DailyContinuousScreen = () => {
       gradient: "bg-orange-500",
       completed: todayStatus.focus_completed === true,
       frequency: "Hourly",
-      intervalHours: TOOL_FREQUENCIES.affect, // 1 hour
-      canLog: canLogNow('focus', TOOL_FREQUENCIES.affect),
-      timeUntilNext: getTimeUntilNextLog('focus', TOOL_FREQUENCIES.affect),
+      intervalHours: TOOL_FREQUENCIES.focus,
+      canLog: canLogNow('focus', TOOL_FREQUENCIES.focus),
+      timeUntilNext: getTimeUntilNextLog('focus', TOOL_FREQUENCIES.focus),
     },
   ];
 
