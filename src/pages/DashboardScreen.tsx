@@ -326,8 +326,8 @@ const SkeletonCard = () => (
 );
 
 interface TodayData {
-  morning_status: 'complete' | 'pending' | 'in_progress';
-  evening_status: 'complete' | 'pending' | 'in_progress';
+  morning_status: 'complete' | 'pending' | 'partial' | 'missed' | 'in_progress';
+  evening_status: 'complete' | 'pending' | 'partial' | 'missed' | 'in_progress';
   streak_days: number;
   completeness_pct: number;
   missed_yesterday: string[];
@@ -594,6 +594,7 @@ const DashboardScreen = () => {
     if (!todayData) return "Log fatigue & pressure";
     switch (todayData.morning_status) {
       case 'complete': return "Completed today";
+      case 'partial':
       case 'in_progress': return "In progress — tap to continue";
       default: return "Log fatigue & pressure";
     }
@@ -603,6 +604,7 @@ const DashboardScreen = () => {
     if (!todayData) return "Log soreness & acne";
     switch (todayData.evening_status) {
       case 'complete': return "Completed today";
+      case 'partial':
       case 'in_progress': return "In progress — tap to continue";
       default: return "Log soreness & acne";
     }
@@ -1533,26 +1535,31 @@ const DashboardScreen = () => {
             />
           </div>
 
-          {/* Morning/Evening Check-in Status */}
+          {/* Morning/Evening Check-in Status — mirrors mobile _StatusPill:
+              complete→Done, partial→Partial, missed→Missed, else Pending */}
           <div className="flex flex-wrap gap-2">
-            {morningComplete ? (
-              <span className="flex items-center gap-1.5 text-sm bg-green-100 text-green-800 px-3 py-1.5 rounded-full font-semibold">
-                <span className="h-2 w-2 rounded-full bg-green-500" />Morning: Done
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-sm bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full font-semibold">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />Morning: Pending
-              </span>
-            )}
-            {eveningComplete ? (
-              <span className="flex items-center gap-1.5 text-sm bg-green-100 text-green-800 px-3 py-1.5 rounded-full font-semibold">
-                <span className="h-2 w-2 rounded-full bg-green-500" />Evening: Done
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-sm bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full font-semibold">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />Evening: Pending
-              </span>
-            )}
+            {([
+              { label: 'Morning', status: todayData?.morning_status },
+              { label: 'Evening', status: todayData?.evening_status },
+            ] as const).map(({ label, status }) => {
+              const done = status === 'complete';
+              const partial = status === 'partial' || status === 'in_progress';
+              const missed = status === 'missed';
+              const cls = done
+                ? 'bg-green-100 text-green-800'
+                : partial
+                  ? 'bg-blue-100 text-blue-800'
+                  : missed
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-amber-100 text-amber-800';
+              const dot = done ? 'bg-green-500' : partial ? 'bg-blue-500' : missed ? 'bg-red-500' : 'bg-amber-500';
+              const text = done ? 'Done' : partial ? 'Partial' : missed ? 'Missed' : 'Pending';
+              return (
+                <span key={label} className={`flex items-center gap-1.5 text-sm ${cls} px-3 py-1.5 rounded-full font-semibold`}>
+                  <span className={`h-2 w-2 rounded-full ${dot}`} />{label}: {text}
+                </span>
+              );
+            })}
           </div>
 
           {!morningComplete && (
