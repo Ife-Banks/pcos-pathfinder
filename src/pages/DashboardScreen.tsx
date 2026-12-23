@@ -17,7 +17,7 @@ import { dashboardService, UserProfile, PredictionData } from "@/services/dashbo
 import { checkinService } from "@/services/checkinService";
 import { menstrualService, CriterionFlags } from "@/services/menstrualService";
 import { apiClient } from "@/services/apiClient";
-import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, canLogNow, moodLogIsToday, isToolDoneWithinWindow } from "@/utils/weekUtils";
+import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, wasToolLoggedToday, moodLogIsToday, isToolDoneWithinWindow } from "@/utils/weekUtils";
 import { getHrvLabel, getFatigueLabel, getRiskSeverityLabel } from "@/utils/dashboardHelpers";
 import { useDashboardData } from "@/hooks/useDashboardQueries";
 import logo from "@/assets/logo.png";
@@ -473,8 +473,14 @@ const DashboardScreen = () => {
   const dailyToolsComplete =
     (isToolCompleteToday('phq4') || serverPhq4Done) &&
     (isToolCompleteToday('sleep') || serverSleepDone);
+  // Daily Continuous requires BOTH Mood Check and Focus & Memory submitted
+  // today — mirrors mobile's last_completed_at isToday + /mood/tool-logs
+  // merge. Mood-log fields are NOT used here: mobile check-ins write
+  // derived affect/focus values via /mood/log/complete, which would
+  // falsely mark the tools done without the user ever opening them.
   const dailyContinuousComplete =
-    !canLogNow('affect', 4) && !canLogNow('focus', 1);
+    (isToolCompleteToday('affect') || wasToolLoggedToday('affect')) &&
+    (isToolCompleteToday('focus') || wasToolLoggedToday('focus'));
 
   const moodFallback =
     moodLogs.find(moodLogIsToday) ??

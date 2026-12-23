@@ -186,6 +186,22 @@ export function syncServerToolLogs(tools: Record<string, unknown>): void {
   }
 }
 
+/// True when the tool's last submission timestamp (local flag or server
+/// tool-log merged via syncServerToolLogs) falls on today. This is the
+/// web equivalent of mobile's `last_completed_at_*` isToday check — a real
+/// submission, unlike canLogNow which only measures cooldown state.
+export function wasToolLoggedToday(tool: string): boolean {
+  const stored = localStorage.getItem(`mshm_${tool}_last_log`);
+  if (!stored) return false;
+  const ms = parseInt(stored, 10);
+  if (Number.isNaN(ms)) return false;
+  const d = new Date(ms);
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+}
+
 export function canLogNow(tool: 'affect' | 'focus', intervalHours: number): boolean {
   const timeSinceLastLog = getTimeSinceLastLog(tool);
   const intervalMs = intervalHours * 60 * 60 * 1000;
