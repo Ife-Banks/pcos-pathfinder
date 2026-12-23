@@ -4,6 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Moon, Info, Check, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
 import { useCheckinSession } from "@/hooks/useCheckinSession";
 import { useUserGender } from "@/hooks/useUserGender";
@@ -58,6 +65,20 @@ const EveningCheckInFemale = () => {
   const [step, setStep] = useState<'form' | 'done' | 'error' | 'blocked'>('form');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Tabbed pages — mirrors mobile EveningCheckinScreen: one page per section
+  // group, form state lives in this component so switching tabs loses nothing.
+  const [page, setPage] = useState(0);
+  const [showRedFlagAlert, setShowRedFlagAlert] = useState(false);
+  const pageTitles = isMale
+    ? ['Chest & Pelvic', 'Skin & Girth', 'Urinary', 'Vitality & Mood', 'Red Flags']
+    : ['Breast', 'Acne', 'Bloating & Bleeding'];
+  const pageIndex = Math.min(page, pageTitles.length - 1);
+  const isLastPage = pageIndex === pageTitles.length - 1;
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pageIndex]);
 
   // Evening is available based on the clock, regardless of morning completion.
   const currentHour = new Date().getHours();
@@ -258,7 +279,11 @@ const EveningCheckInFemale = () => {
       if (result.predictions_triggered) {
         toast({ title: 'Risk score is being updated...', description: 'Check back in a moment.' });
       }
-      navigate('/dashboard');
+      if (isMale && anyRedFlag) {
+        setShowRedFlagAlert(true);
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: unknown) {
       setSubmitError(getErrorMessage(err, 'Submission failed. Please try again.'));
       toast({ title: 'Submission failed', description: 'Please try again.', variant: 'destructive' });
@@ -346,9 +371,44 @@ const EveningCheckInFemale = () => {
   ];
 
   const renderForm = () => (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div key={pageIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {/* ── Section tabs (mirrors mobile pill tab bar) ─────────────────────── */}
+      <div className="flex gap-2 overflow-x-auto pb-3 -mx-1 px-1 mb-1">
+        {pageTitles.map((title, i) => (
+          <button
+            key={title}
+            onClick={() => setPage(i)}
+            className={cn(
+              'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all whitespace-nowrap',
+              i === pageIndex
+                ? 'text-white'
+                : 'border border-gray-300 text-gray-600 bg-white'
+            )}
+            style={i === pageIndex ? { backgroundColor: TEAL_PRIMARY } : {}}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Page label + progress ─────────────────────────────────────────── */}
+      <div className="mb-5">
+        <p className="text-xs font-medium text-gray-500 mb-2">
+          Page {pageIndex + 1} of {pageTitles.length} · {pageTitles[pageIndex]}
+        </p>
+        <div className="h-1.5 rounded-full bg-gray-200 overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${((pageIndex + 1) / pageTitles.length) * 100}%`,
+              backgroundColor: TEAL_PRIMARY,
+            }}
+          />
+        </div>
+      </div>
+
       {/* ── FEMALE: Cyclic Breast Soreness ─────────────────────────────────── */}
-      {!isMale && (
+      {!isMale && pageIndex === 0 && (
       <div className="rounded-xl border border-gray-200 bg-teal-50 p-4 mb-6">
         <p className="text-sm font-semibold text-teal-800 mb-1" style={{ color: TEAL_PRIMARY }}>CYCLIC BREAST SORENESS</p>
         <p className="text-xs text-gray-600 mb-4">Cyclic Mastalgia</p>
@@ -426,7 +486,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── MALE: Chest/Breast Tenderness ──────────────────────────────────── */}
-      {isMale && (
+      {isMale && pageIndex === 0 && (
       <div className="rounded-xl border border-gray-200 bg-teal-50 p-4 mb-6">
         <p className="text-sm font-semibold text-teal-800 mb-1" style={{ color: TEAL_PRIMARY }}>CHEST / BREAST TENDERNESS</p>
         <p className="text-xs text-gray-600 mb-4">Possible gynecomastia-related tenderness</p>
@@ -498,7 +558,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── MALE: Testicular & Pelvic Discomfort ────────────────────────────── */}
-      {isMale && (
+      {isMale && pageIndex === 0 && (
       <div className="rounded-xl border border-gray-200 bg-teal-50 p-4 mb-6">
         <p className="text-sm font-semibold text-teal-800 mb-1" style={{ color: TEAL_PRIMARY }}>TESTICULAR & PELVIC DISCOMFORT</p>
         <p className="text-xs text-gray-600 mb-4">Pain or aching in the testicles, pelvis or lower abdomen</p>
@@ -557,6 +617,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── SHARED: Acne Severity (GAGS) ────────────────────────────────────── */}
+      {pageIndex === 1 && (
       <div className="rounded-xl border border-gray-200 bg-teal-50 p-4 mb-6">
         <p className="text-sm font-semibold text-teal-800 mb-1" style={{ color: TEAL_PRIMARY }}>{isMale ? 'ACNE & OILY SKIN' : 'ACNE SEVERITY'}</p>
         <p className="text-xs text-gray-600 mb-4">GAGS Scale</p>
@@ -604,7 +665,9 @@ const EveningCheckInFemale = () => {
           </div>
         )}
       </div>
+      )}
 
+      {(isMale ? pageIndex === 1 : pageIndex === 2) && (
       <div className="rounded-xl border border-gray-200 bg-white p-4 mb-6">
         <label className="text-sm font-medium text-gray-700 block mb-1">
           {isMale ? 'Abdominal Girth Change' : 'Bloating Circumference Change'}
@@ -625,9 +688,10 @@ const EveningCheckInFemale = () => {
           <span className="text-gray-500 text-sm">cm change from morning baseline</span>
         </div>
       </div>
+      )}
 
       {/* ── MALE: Urinary Symptoms (IPSS-style) ─────────────────────────────── */}
-      {isMale && (
+      {isMale && pageIndex === 2 && (
       <div className="rounded-xl border border-gray-200 bg-white p-4 mb-6">
         <p className="text-sm font-semibold text-gray-800 mb-1">URINARY SYMPTOMS</p>
         <p className="text-xs text-gray-500 mb-4">Rate each item 0 (not at all) to 5 (almost always)</p>
@@ -676,7 +740,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── MALE: Sexual Function, Energy & Mood ────────────────────────────── */}
-      {isMale && (
+      {isMale && pageIndex === 3 && (
       <div className="rounded-xl border border-gray-200 bg-white p-4 mb-6">
         <p className="text-sm font-semibold text-gray-800 mb-1">SEXUAL FUNCTION, ENERGY & MOOD</p>
         <p className="text-xs text-gray-500 mb-4">How has your drive, energy and mood been today?</p>
@@ -788,7 +852,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── MALE: Red-Flag Checkboxes ───────────────────────────────────────── */}
-      {isMale && (
+      {isMale && pageIndex === 4 && (
       <div className="rounded-xl border border-gray-200 bg-white p-4 mb-6">
         <p className="text-sm font-semibold text-gray-800 mb-1">RED-FLAG SYMPTOMS</p>
         <p className="text-xs text-gray-500 mb-4">
@@ -826,7 +890,7 @@ const EveningCheckInFemale = () => {
       )}
 
       {/* ── FEMALE ONLY: Unusual Bleeding ───────────────────────────────────── */}
-      {!isMale && (
+      {!isMale && pageIndex === 2 && (
       <div className="rounded-xl border border-gray-200 bg-white p-4">
         <label className="flex items-center justify-between cursor-pointer">
           <div>
@@ -850,14 +914,32 @@ const EveningCheckInFemale = () => {
         </div>
       )}
 
-      <div className="mt-6 space-y-3">
+      {/* ── Page navigation: Back + Next / Complete ────────────────────────── */}
+      <div className="mt-6 flex gap-3">
+        {pageIndex > 0 && (
+          <Button
+            onClick={() => setPage(pageIndex - 1)}
+            disabled={submitting}
+            variant="outline"
+            className="h-12 px-5 rounded-xl font-semibold"
+            style={{ color: TEAL_PRIMARY, borderColor: TEAL_PRIMARY }}
+          >
+            Back
+          </Button>
+        )}
         <Button
-          onClick={handleSubmit}
-          disabled={submitting || !sessionId}
-          className="w-full h-12 rounded-xl text-white font-semibold"
+          onClick={isLastPage ? handleSubmit : () => setPage(pageIndex + 1)}
+          disabled={submitting || (isLastPage && !sessionId)}
+          className="flex-1 h-12 rounded-xl text-white font-semibold"
           style={{ backgroundColor: TEAL_PRIMARY }}
         >
-          {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</> : 'Complete Evening Check-In'}
+          {submitting ? (
+            <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
+          ) : isLastPage ? (
+            'Complete Evening Check-In'
+          ) : (
+            'Next'
+          )}
         </Button>
       </div>
     </motion.div>
@@ -949,6 +1031,29 @@ const EveningCheckInFemale = () => {
           </div>
         ) : step === 'error' ? renderError() : step === 'blocked' ? renderBlocked() : step === 'form' ? renderForm() : renderDone()}
       </div>
+
+      <AlertDialog open={showRedFlagAlert} onOpenChange={setShowRedFlagAlert}>
+        <AlertDialogContent>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+            </div>
+            <AlertDialogTitle>Seek medical care now</AlertDialogTitle>
+          </div>
+          <AlertDialogDescription>
+            You reported a symptom that needs prompt medical attention. Please
+            contact a clinician or go to the nearest emergency department. Your
+            check-in has been saved.
+          </AlertDialogDescription>
+          <AlertDialogAction
+            onClick={() => navigate('/dashboard')}
+            className="mt-2"
+            style={{ backgroundColor: TEAL_PRIMARY }}
+          >
+            I understand
+          </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
