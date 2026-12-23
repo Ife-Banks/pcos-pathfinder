@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import apiClient from "@/services/apiClient";
-import { getTodayDateString } from "@/utils/weekUtils";
+import { markToolComplete, markToolCompleteToday, markToolDoneAt, getLocalDateString } from "@/utils/weekUtils";
 
 const triggerMoodPredictions = async () => {
   await Promise.allSettled([
@@ -46,9 +46,12 @@ const MentalWellness = () => {
         phq4_item2: answers[1],
         phq4_item3: answers[2],
         phq4_item4: answers[3],
-        log_date: getTodayDateString(),
+        log_date: getLocalDateString(),
       });
 
+      markToolCompleteToday('phq4');
+      markToolComplete('phq4');
+      markToolDoneAt('phq4');
       toast({ title: 'PHQ-4 logged successfully', variant: 'default' });
       triggerMoodPredictions();
       setTimeout(() => navigate('/risk-score'), 1000);

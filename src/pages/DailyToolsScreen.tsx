@@ -35,7 +35,10 @@ const DailyToolsScreen = () => {
       const todayLog = logs.find(moodLogIsToday) ?? null;
 
       const phq4Done = todayLog?.phq4Item1 != null;
-      const sleepDone = todayLog?.sleepSatisfaction != null;
+      // Mobile treats either sleep field as "done" — match that.
+      const sleepDone = todayLog?.sleepSatisfaction != null ||
+        todayLog?.sleepQuality != null ||
+        todayLog?.sleep_quality != null;
 
       if (phq4Done) markToolCompleteToday('phq4');
       if (sleepDone) markToolCompleteToday('sleep');

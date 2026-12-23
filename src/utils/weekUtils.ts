@@ -77,9 +77,11 @@ export function moodLogIsToday(log: any): boolean {
 export function markToolCompleteToday(
   tool: 'phq4' | 'affect' | 'focus' | 'sleep'
 ): void {
+  // Store the device-local date — mobile sends local `log_date`, so "today"
+  // must be the local day or evening users (UTC ahead) mismatch.
   localStorage.setItem(
     `mshm_${tool}_completed_today`,
-    getTodayDateString()
+    getLocalDateString()
   );
 }
 
@@ -87,7 +89,63 @@ export function isToolCompleteToday(
   tool: 'phq4' | 'affect' | 'focus' | 'sleep'
 ): boolean {
   const stored = localStorage.getItem(`mshm_${tool}_completed_today`);
-  return stored === getTodayDateString();
+  // Accept either local or UTC stamp — flags written before the local-date
+  // fix used toISOString() (UTC).
+  return stored === getLocalDateString() || stored === getTodayDateString();
+}
+
+// ── Day-window "done" tracking ─────────────────────────────────────────────
+// Mirrors mobile weekly_tools.dart: each tool stores a completion
+// *timestamp*; the tool counts as done until midnight `windowDays` after
+// the submission day (calendar-day window — a tool done at 11:59pm still
+// frees up right after midnight `windowDays` later, not a rolling 168h).
+
+export function markToolDoneAt(tool: string, at: Date = new Date()): void {
+  localStorage.setItem(`mshm_tool_done_at_${tool}`, at.toISOString());
+}
+
+export function getToolDoneAt(tool: string): Date | null {
+  const stored = localStorage.getItem(`mshm_tool_done_at_${tool}`);
+  if (!stored) return null;
+  const d = new Date(stored);
+  return Number.isNaN(+d) ? null : d;
+}
+
+/// Newest of (local timestamp, optional server timestamp) in epoch ms.
+export function latestToolDoneAtMs(
+  tool: string,
+  serverAt?: string | null
+): number | null {
+  let best = getToolDoneAt(tool)?.getTime() ?? null;
+  if (serverAt) {
+    const t = Date.parse(serverAt);
+    if (!Number.isNaN(t) && (best == null || t > best)) best = t;
+  }
+  return best;
+}
+
+/// ms until the day-window resets (local midnight, windowDays after the
+/// submission day), or null when expired / no completion recorded.
+export function dayWindowTimeLeftMs(
+  atMs: number,
+  windowDays: number
+): number | null {
+  const d = new Date(atMs);
+  const daySub = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const remaining =
+    daySub.getTime() + windowDays * 86400000 - Date.now();
+  return remaining > 0 ? remaining : null;
+}
+
+/// Done-state for a day-window tool: newest of local + server timestamp
+/// still inside its window. Mirrors mobile's "later of the two" logic.
+export function isToolDoneWithinWindow(
+  tool: string,
+  windowDays: number,
+  serverAt?: string | null
+): boolean {
+  const t = latestToolDoneAtMs(tool, serverAt);
+  return t != null && dayWindowTimeLeftMs(t, windowDays) != null;
 }
 
 export function getQuadrantFromValues(valence: number, arousal: number): string {
@@ -143,12 +201,16 @@ export function getTimeUntilNextLog(tool: 'affect' | 'focus', intervalHours: num
 
 export function formatTimeRemaining(ms: number): string {
   if (ms <= 0) return 'Ready';
-  const hours = Math.floor(ms / (60 * 60 * 1000));
+  const days = Math.floor(ms / (24 * 60 * 60 * 1000));
+  const hours = Math.floor((ms % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
   const minutes = Math.floor((ms % (60 * 60 * 1000)) / (60 * 1000));
-  if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+  if (days > 0) {
+    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
   }
-  return `${minutes}m`;
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+  return `${Math.max(minutes, 1)}m`;
 }
 
 export const TOOL_FREQUENCIES = {

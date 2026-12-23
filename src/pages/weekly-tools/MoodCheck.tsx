@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import apiClient from "@/services/apiClient";
 import { moodService } from "@/services/moodService";
-import { markToolComplete, getTodayDateString, getQuadrantFromValues, recordToolLog } from "@/utils/weekUtils";
+import { markToolComplete, markToolCompleteToday, getLocalDateString, getQuadrantFromValues, recordToolLog } from "@/utils/weekUtils";
 
 const triggerMoodPredictions = async () => {
   await Promise.allSettled([
@@ -53,7 +53,7 @@ const MoodCheck = () => {
       const response = await moodService.logAffect({
         affect_valence: valence,
         affect_arousal: arousal,
-        log_date: getTodayDateString(),
+        log_date: getLocalDateString(),
       });
       
       setResult({
@@ -63,6 +63,7 @@ const MoodCheck = () => {
       });
       setStep('results');
       recordToolLog('affect');
+      markToolCompleteToday('affect');
       triggerMoodPredictions();
     } catch (err: any) {
       toast({

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import apiClient from "@/services/apiClient";
 import { moodService } from "@/services/moodService";
-import { markToolComplete, getTodayDateString } from "@/utils/weekUtils";
+import { markToolComplete, markToolCompleteToday, markToolDoneAt, getLocalDateString } from "@/utils/weekUtils";
 
 const triggerMoodPredictions = async () => {
   await Promise.allSettled([
@@ -39,9 +39,11 @@ const SleepQuality = () => {
       const response = await moodService.logSleep({
         sleep_quality: quality,
         hours_slept: hours,
-        log_date: getTodayDateString(),
+        log_date: getLocalDateString(),
       });
-      
+
+      markToolCompleteToday('sleep');
+      markToolDoneAt('sleep');
       setResult({ satisfaction: response.data.sleep_satisfaction, hours: response.data.hours_slept });
       setStep('results');
       triggerMoodPredictions();

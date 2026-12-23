@@ -17,7 +17,7 @@ import { dashboardService, UserProfile, PredictionData } from "@/services/dashbo
 import { checkinService } from "@/services/checkinService";
 import { menstrualService, CriterionFlags } from "@/services/menstrualService";
 import { apiClient } from "@/services/apiClient";
-import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, moodLogIsToday } from "@/utils/weekUtils";
+import { isToolCompleteThisWeek, getCurrentWeekKey, isToolCompleteToday, moodLogIsToday, isToolDoneWithinWindow } from "@/utils/weekUtils";
 import { getHrvLabel, getFatigueLabel, getMoodLabel, getRiskSeverityLabel } from "@/utils/dashboardHelpers";
 import { useDashboardData } from "@/hooks/useDashboardQueries";
 import logo from "@/assets/logo.png";
@@ -600,14 +600,12 @@ const DashboardScreen = () => {
   }, [loadMfgData]);
 
   // Weekly-tool done state: the server record is authoritative (mobile
-  // checks the same assessed_date with a rolling 7-day window) — the
-  // localStorage week flag is only a fallback for offline/submitted-here.
-  const mfgServerDone = (() => {
-    const raw = mfgData?.assessed_date;
-    const d = raw ? new Date(raw) : null;
-    return d != null && !Number.isNaN(d.getTime()) &&
-        Date.now() - d.getTime() < 7 * 24 * 60 * 60 * 1000;
-  })();
+  // checks the same assessed_date with a calendar-day 7-day window) — the
+  // localStorage week flag and local done-timestamp are fallbacks for
+  // offline/submitted-here.
+  const mfgServerDone = isToolDoneWithinWindow(
+    'mfg', 7, mfgData?.assessed_date ?? mfgData?.submitted_at ?? mfgData?.created_at
+  );
   const mfgComplete = isToolCompleteThisWeek('mfg') || mfgServerDone;
 
   const isMale = profile?.gender?.toLowerCase() === 'male';

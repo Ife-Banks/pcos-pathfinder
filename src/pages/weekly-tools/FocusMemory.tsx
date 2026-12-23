@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import apiClient from "@/services/apiClient";
 import { moodService } from "@/services/moodService";
-import { markToolComplete, getTodayDateString, recordToolLog } from "@/utils/weekUtils";
+import { markToolComplete, markToolCompleteToday, getLocalDateString, recordToolLog } from "@/utils/weekUtils";
 
 const triggerMoodPredictions = async () => {
   await Promise.allSettled([
@@ -35,12 +35,13 @@ const FocusMemory = () => {
         focus_score: focus,
         memory_score: memory,
         mental_fatigue: fatigue,
-        log_date: getTodayDateString(),
+        log_date: getLocalDateString(),
       });
       
       setResult({ cognitive_load: response.data.cognitive_load_score });
       setStep('results');
       recordToolLog('focus');
+      markToolCompleteToday('focus');
       triggerMoodPredictions();
     } catch (err: any) {
       toast({

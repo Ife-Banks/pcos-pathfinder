@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { hairPatternService, HairPatternSubmission } from "@/services/mfgService";
 import { useUserGender } from "@/hooks/useUserGender";
-import { markToolComplete, getTodayDateString } from "@/utils/weekUtils";
+import { markToolComplete, markToolDoneAt, getLocalDateString } from "@/utils/weekUtils";
 
 interface BodyZone {
   id: string;
@@ -128,7 +128,7 @@ const HirsutismScoringFemale = () => {
 
   const buildPayload = (): HairPatternSubmission => {
     return {
-      assessed_date: getTodayDateString(),
+      assessed_date: getLocalDateString(),
       hair_upper_lip: scores.upper_lip ?? 0,
       hair_chin: scores.chin ?? 0,
       hair_chest: scores.chest ?? 0,
@@ -152,6 +152,7 @@ const HirsutismScoringFemale = () => {
       if (saved?.trend_label) setTrendLabel(saved.trend_label);
       if (saved?.percent_change_from_baseline !== undefined) setPercentChange(saved.percent_change_from_baseline);
       markToolComplete('mfg');
+      markToolDoneAt('mfg');
       toast({
         title: isMale ? "Androgenic Hair Pattern Saved" : "Hirsutism Score Saved",
         description: isMale
@@ -172,6 +173,7 @@ const HirsutismScoringFemale = () => {
 
   const handleDone = () => {
     markToolComplete('mfg');
+    markToolDoneAt('mfg');
     navigate("/weekly-tools");
   };
 

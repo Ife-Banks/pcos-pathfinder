@@ -4,6 +4,12 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Scissors, ChevronRight, Check, Clock, Activity } from "lucide-react";
 import apiClient from "@/services/apiClient";
 import { useUserGender } from "@/hooks/useUserGender";
+import {
+  latestToolDoneAtMs,
+  dayWindowTimeLeftMs,
+  markToolDoneAt,
+  formatTimeRemaining,
+} from "@/utils/weekUtils";
 
 interface TodayStatus {
   mfg_completed?: boolean;
@@ -27,23 +33,49 @@ const WeeklyToolsScreen = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [todayStatus, setTodayStatus] = useState<TodayStatus>({});
+  // Newest completion timestamp (local cache or server assessed_date) —
+  // the 7-day window is computed from it on every render so the countdown
+  // ticks down live, same as mobile.
+  const [mfgDoneAtMs, setMfgDoneAtMs] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
   const { isMale } = useUserGender();
 
+  const MFG_WINDOW_DAYS = 7;
+
   const loadWeeklyStatus = useCallback(async () => {
+    // Canonical endpoint — same one mobile prefers (mfg is a legacy alias).
+    let serverAt: string | null = null;
     try {
-      const mfgRes = await apiClient.get('/checkin/mfg/');
-      const mfgData = mfgRes?.data?.data ?? mfgRes?.data ?? {};
-      // Rolling 7-day window — same rule the mobile dashboard uses, so a
-      // submission on either platform counts as done on both.
-      const assessed = mfgData?.assessed_date
-        ? new Date(mfgData.assessed_date)
-        : null;
-      const done = assessed != null && !Number.isNaN(+assessed) &&
-          Date.now() - assessed.getTime() < 7 * 24 * 60 * 60 * 1000;
-      setTodayStatus({ mfg_completed: done });
+      const res = await apiClient.get('/checkin/hair-pattern/');
+      const mfgData = res?.data?.data ?? res?.data ?? {};
+      serverAt = mfgData?.assessed_date
+        ?? mfgData?.submitted_at
+        ?? mfgData?.created_at
+        ?? null;
     } catch {
-      setTodayStatus({ mfg_completed: false });
+      // Fall through to the local timestamp below.
     }
+
+    // Newest of local completion stamp and server record wins — a submit
+    // on mobile shows done here, and a web submit survives a cold/failed
+    // server read via the local stamp.
+    const resolvedMs = latestToolDoneAtMs('mfg', serverAt);
+    if (resolvedMs != null) {
+      const serverMs = serverAt ? Date.parse(serverAt) : NaN;
+      if (!Number.isNaN(serverMs) && resolvedMs === serverMs) {
+        markToolDoneAt('mfg', new Date(serverMs));
+      }
+      setMfgDoneAtMs(resolvedMs);
+    } else {
+      setMfgDoneAtMs(null);
+    }
+
+    // Calendar-day window — identical rule to mobile: done until local
+    // midnight MFG_WINDOW_DAYS after the submission day.
+    const remaining = resolvedMs != null
+      ? dayWindowTimeLeftMs(resolvedMs, MFG_WINDOW_DAYS)
+      : null;
+    setTodayStatus({ mfg_completed: remaining != null });
   }, []);
 
   useEffect(() => {
@@ -55,6 +87,11 @@ const WeeklyToolsScreen = () => {
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
   }, [loadWeeklyStatus]);
+
+  useEffect(() => {
+    const interval = setInterval(() => setTick((t) => t + 1), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const getTools = (): WeeklyTool[] => [
     {
@@ -73,6 +110,9 @@ const WeeklyToolsScreen = () => {
   const weeklyTools = getTools();
   const completedCount = weeklyTools.filter((t) => t.completed).length;
   const allComplete = weeklyTools.every((t) => t.completed);
+  void tick; // re-render each minute so the countdown advances
+  const mfgTimeLeftMs =
+    mfgDoneAtMs != null ? dayWindowTimeLeftMs(mfgDoneAtMs, MFG_WINDOW_DAYS) : null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -179,6 +219,11 @@ const WeeklyToolsScreen = () => {
                   <p className="text-xs text-gray-600 leading-relaxed">
                     {tool.description}
                   </p>
+                  {tool.completed && mfgTimeLeftMs != null && (
+                    <p className="text-xs text-green-700 mt-2 font-medium">
+                      Available again in {formatTimeRemaining(mfgTimeLeftMs)}
+                    </p>
+                  )}
 
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center gap-2 text-xs text-gray-500">
