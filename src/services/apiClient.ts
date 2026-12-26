@@ -15,8 +15,15 @@ export const apiClient = axios.create({
   timeout: 120000,
 });
 
-// Attach token to every request
+const isRegistrationRequest = (url?: string) =>
+  ['/auth/register/', '/direct/register/'].includes(url?.split('?')[0] ?? '');
+
+// Registration must not inherit an expired token from a previous session.
 apiClient.interceptors.request.use((config) => {
+  if (isRegistrationRequest(config.url)) {
+    config.headers.delete('Authorization');
+    return config;
+  }
   const token = localStorage.getItem('access_token');
   
   if (token) {
@@ -68,7 +75,7 @@ apiClient.interceptors.response.use(
     }
 
     // Skip 401 interceptor for login endpoints — let the caller handle auth errors
-    if (originalRequest.url?.includes('/auth/login/')) {
+    if (originalRequest.url?.includes('/auth/login/') || isRegistrationRequest(originalRequest.url)) {
       return Promise.reject(error);
     }
 

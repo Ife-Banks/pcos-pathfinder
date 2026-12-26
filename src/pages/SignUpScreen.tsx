@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,13 +8,16 @@ import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { authAPI } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
+import { toast } from "sonner";
+import { getSignupErrors, type SignupErrors } from "@/utils/signupErrors";
 
 const SignUpScreen = () => {
   const navigate = useNavigate();
   const { user, accessToken, routeAfterLogin } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<SignupErrors>({});
+  const submitting = useRef(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -30,17 +33,37 @@ const SignUpScreen = () => {
     }
   }, [user, accessToken, navigate, routeAfterLogin]);
 
+  const showErrors = (nextErrors: SignupErrors) => {
+    setErrors(nextErrors);
+    const firstField = ['name', 'email', 'password', 'confirmPassword', 'terms']
+      .find((field) => nextErrors[field as keyof SignupErrors]);
+    toast.error(firstField ? 'Please check your signup details' : 'We could not complete signup', {
+      id: 'signup-feedback',
+      description: firstField ? nextErrors[firstField as keyof SignupErrors] : nextErrors.general,
+      duration: 8000,
+      closeButton: true,
+    });
+    requestAnimationFrame(() => document.getElementById(firstField ?? 'signup-error')?.focus());
+  };
+
+  const updateField = <K extends keyof typeof form>(field: K, value: typeof form[K]) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+    setErrors((previous) => ({ ...previous, [field === 'termsAccepted' ? 'terms' : field]: undefined,
+      ...(field === 'password' ? { confirmPassword: undefined } : {}), general: undefined }));
+    toast.dismiss('signup-feedback');
+  };
+
   const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+    const newErrors: SignupErrors = {};
 
     if (!form.name.trim()) {
-      newErrors.name = "Name is required";
+      newErrors.name = "Please enter your full name.";
     }
 
     if (!form.email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
-      newErrors.email = "Email is invalid";
+      newErrors.email = "Please enter your email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      newErrors.email = "Enter a valid email address, such as name@example.com.";
     }
 
     if (!form.password) {
@@ -51,65 +74,51 @@ const SignUpScreen = () => {
       newErrors.password = "Password cannot be entirely numbers";
     }
 
-    if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
+    if (!form.confirmPassword) {
+      newErrors.confirmPassword = "Please re-enter your password to confirm it.";
+    } else if (form.password !== form.confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match. Enter the same password in both fields.";
     }
 
     if (!form.termsAccepted) {
       newErrors.terms = "You must accept the terms and conditions";
     }
 
-    setErrors(newErrors);
+    if (Object.keys(newErrors).length) showErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  // ✅ FIXED: Uses form state, React Router navigate, and correct API field names
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault(); // ← Prevents page reload
-
-    if (!validateForm()) return; // ← Run client-side validation first
+    e.preventDefault();
+    if (submitting.current || !validateForm()) return;
+    submitting.current = true;
+    const email = form.email.trim().toLowerCase();
 
     try {
       setIsLoading(true);
       setErrors({}); // Clear previous errors
 
       const result = await authAPI.directRegister({
-        full_name: form.name,          // field is full_name not name
-        email: form.email.toLowerCase(),  // Convert to lowercase
+        full_name: form.name.trim(),
+        email,
         password: form.password,
-        confirm_password: form.confirmPassword,   // field is confirm_password
+        confirm_password: form.confirmPassword,
       });
 
-      // Navigate to verify email page
-      navigate("/verify-email", { state: { email: form.email.toLowerCase() } });
-
-    } catch (err: any) {
-
-      // Extract backend errors from axios error response
-      const errorData = err?.response?.data;
-      const backendErrors: Record<string, string> = {};
-
-      if (errorData?.errors) {
-        // Handle DRF error format with nested errors object
-        const errors = errorData.errors;
-        if (errors.full_name) backendErrors.name = Array.isArray(errors.full_name) ? errors.full_name[0] : errors.full_name;
-        if (errors.email) backendErrors.email = Array.isArray(errors.email) ? errors.email[0] : errors.email;
-        if (errors.password) backendErrors.password = Array.isArray(errors.password) ? errors.password[0] : errors.password;
-        if (errors.confirm_password) backendErrors.confirmPassword = Array.isArray(errors.confirm_password) ? errors.confirm_password[0] : errors.confirm_password;
-      } else if (errorData?.message) {
-        // Handle simple message format
-        backendErrors.general = errorData.message;
-      } else if (typeof errorData === 'string') {
-        backendErrors.general = errorData;
+      if (result?.status !== 'success' && result?.success !== true) {
+        throw { response: { status: 200, data: result } };
       }
-
-      // If no specific field errors, show a general message
-      if (Object.keys(backendErrors).length === 0) {
-        backendErrors.general = "Registration failed. Please check your details and try again.";
-      }
-
-      setErrors(backendErrors);
+      toast.success('Account created', {
+        id: 'signup-feedback',
+        description: 'Check your email for the verification link. If you cannot find it, check your spam folder.',
+        duration: 8000,
+        closeButton: true,
+      });
+      navigate("/verify-email", { state: { email } });
+    } catch (err: unknown) {
+      showErrors(getSignupErrors(err));
     } finally {
+      submitting.current = false;
       setIsLoading(false);
     }
   };
@@ -145,11 +154,13 @@ const SignUpScreen = () => {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
           onSubmit={handleSubmit}
+          noValidate
+          aria-busy={isLoading}
           className="space-y-4 flex-1"
         >
           {/* General error banner */}
           {errors.general && (
-            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm">
+            <div id="signup-error" role="alert" tabIndex={-1} className="p-3 rounded-md bg-destructive/10 text-destructive text-sm">
               {errors.general}
             </div>
           )}
@@ -158,12 +169,16 @@ const SignUpScreen = () => {
             <Label htmlFor="name">Full Name</Label>
             <Input
               id="name"
+              autoComplete="name"
+              disabled={isLoading}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? 'name-error' : undefined}
               placeholder="Your full name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => updateField('name', e.target.value)}
             />
             {errors.name && (
-              <p className="text-sm text-destructive">{errors.name}</p>
+              <p id="name-error" className="text-sm text-destructive">{errors.name}</p>
             )}
           </div>
 
@@ -171,13 +186,17 @@ const SignUpScreen = () => {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              autoComplete="email"
+              disabled={isLoading}
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'email-error' : undefined}
               type="email"
               placeholder="you@example.com"
               value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              onChange={(e) => updateField('email', e.target.value)}
             />
             {errors.email && (
-              <p className="text-sm text-destructive">{errors.email}</p>
+              <p id="email-error" className="text-sm text-destructive">{errors.email}</p>
             )}
           </div>
 
@@ -186,13 +205,20 @@ const SignUpScreen = () => {
             <div className="relative">
               <Input
                 id="password"
+                autoComplete="new-password"
+                disabled={isLoading}
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-help password-error' : 'password-help'}
+                className="pr-12"
                 type={showPassword ? "text" : "password"}
                 placeholder="Min 8 characters"
                 value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                onChange={(e) => updateField('password', e.target.value)}
               />
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
@@ -203,8 +229,9 @@ const SignUpScreen = () => {
                 )}
               </button>
             </div>
+            <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters. Avoid common passwords or passwords made only of numbers.</p>
             {errors.password && (
-              <p className="text-sm text-destructive">{errors.password}</p>
+              <p id="password-error" className="text-sm text-destructive">{errors.password}</p>
             )}
           </div>
 
@@ -212,15 +239,19 @@ const SignUpScreen = () => {
             <Label htmlFor="confirmPassword">Confirm Password</Label>
             <Input
               id="confirmPassword"
+              autoComplete="new-password"
+              disabled={isLoading}
+              aria-invalid={!!errors.confirmPassword}
+              aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
               type="password"
               placeholder="Re-enter password"
               value={form.confirmPassword}
               onChange={(e) =>
-                setForm({ ...form, confirmPassword: e.target.value })
+                updateField('confirmPassword', e.target.value)
               }
             />
             {errors.confirmPassword && (
-              <p className="text-sm text-destructive">
+              <p id="confirmPassword-error" className="text-sm text-destructive">
                 {errors.confirmPassword}
               </p>
             )}
@@ -231,9 +262,12 @@ const SignUpScreen = () => {
               <input
                 type="checkbox"
                 id="terms"
+                disabled={isLoading}
+                aria-invalid={!!errors.terms}
+                aria-describedby={errors.terms ? 'terms-error' : undefined}
                 checked={form.termsAccepted}
                 onChange={(e) =>
-                  setForm({ ...form, termsAccepted: e.target.checked })
+                  updateField('termsAccepted', e.target.checked)
                 }
                 className="rounded border-gray-300"
               />
@@ -242,7 +276,7 @@ const SignUpScreen = () => {
               </Label>
             </div>
             {errors.terms && (
-              <p className="text-sm text-destructive">{errors.terms}</p>
+              <p id="terms-error" className="text-sm text-destructive">{errors.terms}</p>
             )}
           </div>
 
