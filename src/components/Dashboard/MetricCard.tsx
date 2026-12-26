@@ -53,7 +53,7 @@ export function MetricCard({
         {displayValue}
       </p>
       {severity ? (
-        <p className={`text-[10px] font-medium mb-1.5 ${finalTextColor} truncate`}>
+        <p className={`text-[10px] font-medium mb-1.5 ${finalTextColor} whitespace-normal break-words`}>
           {getSeverityLabel(severity as any)}
         </p>
       ) : (

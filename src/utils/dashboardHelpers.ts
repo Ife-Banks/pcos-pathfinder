@@ -43,12 +43,12 @@ export function getHrvLabel(rmssd: number): string {
 }
 
 /**
- * Get fatigue label based on VAS score
+ * Match the mobile dashboard's fatigue interpretation and inclusive cutoffs.
  */
 export function getFatigueLabel(vas: number): string {
-  if (vas < 3) return 'Low';
-  if (vas < 6) return 'Moderate';
-  return 'High';
+  if (vas <= 3) return 'Good · lots of energy';
+  if (vas <= 6) return 'Tired · mid-day feeling';
+  return 'Exhausted · low energy';
 }
 
 /**
