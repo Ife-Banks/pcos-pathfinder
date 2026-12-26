@@ -1236,10 +1236,14 @@ const WelcomeScreen = () => {
       </div>
 
       <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant/40">
-        <div className="max-w-7xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
-          <Logo variant="full" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="shrink-0" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-page-margin h-16 flex items-center justify-between gap-1 sm:gap-4">
+          <Logo
+            variant="full"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="shrink-0 [&>div]:gap-1 [&_img]:h-3 [&_img:first-child]:h-5 sm:[&>div]:gap-2 sm:[&_img]:h-6 sm:[&_img:first-child]:h-8"
+          />
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-gutter-xl">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-gutter-xl whitespace-nowrap">
             {NAV_LINKS.map((l) => (
               <a
                 key={l.href}
@@ -1252,7 +1256,7 @@ const WelcomeScreen = () => {
             ))}
           </nav>
 
-          <div className="flex items-center gap-gutter-sm">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-gutter-sm whitespace-nowrap">
             <button
               onClick={() => navigate("/login")}
               className="hidden sm:inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low"
@@ -1261,22 +1265,23 @@ const WelcomeScreen = () => {
             </button>
             <button
               onClick={() => navigate("/signup")}
-              className="inline-flex items-center justify-center px-gutter-md py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container"
+              className="inline-flex min-h-11 items-center justify-center px-2 sm:px-gutter-md py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-sm sm:text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container"
             >
               Create Account
             </button>
             <button
-              className="md:hidden p-2 text-light-on-surface"
+              className="lg:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center text-light-on-surface"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
+              aria-controls="welcome-mobile-menu"
             >
               {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
         {menuOpen && (
-          <nav className="md:hidden border-t border-light-outline-variant/40 px-page-margin py-3 flex flex-col gap-1 bg-light-surface-container-lowest" aria-label="Mobile">
+          <nav id="welcome-mobile-menu" className="lg:hidden border-t border-light-outline-variant/40 px-4 sm:px-page-margin py-3 flex flex-col gap-1 bg-light-surface-container-lowest" aria-label="Mobile">
             {NAV_LINKS.map((l) => (
               <button
                 key={l.href}
