@@ -15,6 +15,7 @@ import {
   Loader2,
   RefreshCw,
   CheckCircle,
+  Circle,
   AlertCircle,
   Scale,
   Activity,
@@ -38,6 +39,15 @@ import {
 import { toast } from "@/hooks/use-toast";
 
 const TEAL = '#00897B';
+
+const DATA_SOURCES = [
+  { layer: 'symptom', name: 'Symptom Check-ins', icon: '📋', description: 'Daily check-in data' },
+  { layer: 'menstrual', name: 'Menstrual Tracking', icon: '🩺', description: 'Cycle and period data' },
+  { layer: 'rppg', name: 'rPPG / HRV', icon: '❤️', description: 'Heart rate variability' },
+  { layer: 'rppg_v8', name: 'rPPG V8', icon: '📸', description: 'Camera-based rPPG' },
+  { layer: 'mood', name: 'Mood Tracking', icon: '🧠', description: 'Mood assessment data' },
+  { layer: 'lab', name: 'Lab Uploads', icon: '🧪', description: 'Interpreted lab panel results' },
+];
 
 interface TierConfig {
   max: number;
@@ -65,6 +75,7 @@ const PCOSRiskScore = () => {
   const [error, setError] = useState<string | null>(null);
   const [showCalculation, setShowCalculation] = useState(false);
   const [isMale, setIsMale] = useState<boolean | null>(null);
+  const [isFemale, setIsFemale] = useState(false);
 
   const safeTierConfig = prediction
     ? (TRIAGE_TIERS.find(t => t.label.toUpperCase() === (prediction.risk_tier ?? '').toUpperCase())
@@ -96,6 +107,7 @@ const PCOSRiskScore = () => {
         console.error('Error fetching comprehensive prediction:', err);
       }
       // Fallback to legacy endpoint
+      setComprehensive(null);
       try {
         const res = await predictionService.getPCOSRiskScore();
         setPrediction(res.data);
@@ -134,8 +146,12 @@ const PCOSRiskScore = () => {
   useEffect(() => {
     fetchComprehensive();
     settingsService.getProfile()
-      .then(res => setIsMale((res.data?.gender || '').toLowerCase() === 'male'))
-      .catch(() => setIsMale(false));
+      .then(res => {
+        const gender = (res.data?.gender || '').trim().toLowerCase();
+        setIsMale(gender === 'male' ? true : gender === 'female' ? false : null);
+        setIsFemale(gender === 'female');
+      })
+      .catch(() => { setIsMale(null); setIsFemale(false); });
   }, [fetchComprehensive]);
 
   const score = prediction?.risk_score ?? 0;
@@ -146,6 +162,17 @@ const PCOSRiskScore = () => {
   const drivers = prediction?.shap_drivers ?? [];
   const sortedDrivers = [...drivers].sort((a, b) => Math.abs(b.shap_value) - Math.abs(a.shap_value));
   const maxShap = Math.max(...drivers.map(d => Math.abs(d.shap_value)), 0.01);
+  const sourceDefinitions = new Map(DATA_SOURCES.map(source => [source.layer, source]));
+  for (const source of comprehensive?.data_sources ?? []) {
+    sourceDefinitions.set(source.layer, source);
+  }
+  const receivedLayers = new Set(comprehensive?.data_layers_used ?? prediction?.data_layers_used ?? []);
+  for (const source of comprehensive?.data_sources ?? []) {
+    if (source.active === true) receivedLayers.add(source.layer);
+    else if (source.active === false) receivedLayers.delete(source.layer);
+  }
+  const dataSources = [...sourceDefinitions.values()]
+    .filter(source => source.layer !== 'menstrual' || isFemale);
 
   if (loading) {
     return (
@@ -223,45 +250,31 @@ const PCOSRiskScore = () => {
 
       <div className="p-4 space-y-4">
         {/* Data Sources Section */}
-        {comprehensive?.data_sources && comprehensive.data_sources.length > 0 && (
+        {prediction && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             <Card className="border border-gray-300">
               <CardContent className="pt-4">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-gray-700">Data Sources</h3>
-                  <span className="text-xs font-medium text-gray-900">{comprehensive.data_completeness_pct}% complete</span>
+                  {comprehensive && (
+                    <span className="text-xs font-medium text-gray-900">{comprehensive.data_completeness_pct}% complete</span>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  {comprehensive.data_sources.map((source) => (
-                    <div key={source.layer} className="flex items-center gap-2">
-                      <span className="text-base">{source.icon}</span>
-                      <div className="flex-1">
-                        <p className="text-xs font-medium text-gray-800">{source.name}</p>
-                        <p className="text-[10px] font-medium text-gray-900">{source.description}</p>
-                      </div>
-                      <CheckCircle className="w-4 h-4 text-green-500" />
-                    </div>
-                  ))}
-                  {/* Show missing layers */}
-                  {['symptom', 'menstrual', 'rppg', 'rppg_v8', 'mood'].filter(
-                    layer => !comprehensive.data_layers_used?.includes(layer)
-                  ).map((layer) => {
-                    const labels: Record<string, {name: string, icon: string, desc: string}> = {
-                      symptom: { name: 'Symptom Check-ins', icon: '📋', desc: 'Complete daily check-ins' },
-                      menstrual: { name: 'Menstrual Tracking', icon: '🩺', desc: 'Log period data' },
-                      rppg: { name: 'rPPG / HRV', icon: '❤️', desc: 'Measure heart rate variability' },
-                      rppg_v8: { name: 'rPPG V8 Camera', icon: '📸', desc: 'Advanced camera-based rPPG' },
-                      mood: { name: 'Mood Tracking', icon: '🧠', desc: 'Complete mood assessments' },
-                    };
-                    const info = labels[layer];
+                  {dataSources.map((source) => {
+                    const received = receivedLayers.has(source.layer);
                     return (
-                      <div key={layer} className="flex items-center gap-2 opacity-50">
-                        <span className="text-base">{info?.icon}</span>
-                        <div className="flex-1">
-                          <p className="text-xs font-medium text-gray-900">{info?.name}</p>
-                          <p className="text-[10px] font-medium text-gray-900">{info?.desc}</p>
+                      <div key={source.layer} className="flex items-center gap-2">
+                        <span className="text-base" aria-hidden="true">{source.icon}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-gray-800">{source.name}</p>
+                          <p className="text-[10px] font-medium text-gray-900">{source.description}</p>
                         </div>
-                        <AlertCircle className="w-4 h-4 text-amber-500" />
+                        <span role="img" aria-label={received ? 'Data received' : 'Data not available in this assessment'}>
+                          {received
+                            ? <CheckCircle className="w-5 h-5 text-green-600" aria-hidden="true" />
+                            : <Circle className="w-5 h-5 text-gray-400" aria-hidden="true" />}
+                        </span>
                       </div>
                     );
                   })}

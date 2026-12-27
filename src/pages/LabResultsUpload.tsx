@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { LabInterpretationCard } from "@/components/LabInterpretationCard";
+import { settingsService } from "@/services/settingsService";
 import {
   labResultService,
   type LabContext,
@@ -49,6 +50,7 @@ const SYMPTOM_OPTIONS = [
 const LabResultsUpload = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [isFemale, setIsFemale] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
@@ -74,21 +76,29 @@ const LabResultsUpload = () => {
   const buildContext = (): LabContext | undefined => {
     const ctx: LabContext = {};
     const day = parseInt(cycleDay, 10);
-    if (Number.isFinite(day) && day > 0) ctx.cycle_day = day;
+    if (isFemale && Number.isFinite(day) && day > 0) ctx.cycle_day = day;
     if (fasting) ctx.fasting_confirmed = fasting === "yes";
-    if (pregnant) ctx.pregnant = pregnant === "yes";
-    if (contraception) ctx.hormonal_contraception = contraception === "yes";
+    if (isFemale && pregnant) ctx.pregnant = pregnant === "yes";
+    if (isFemale && contraception) ctx.hormonal_contraception = contraception === "yes";
     if (metformin) ctx.metformin = metformin === "yes";
-    if (symptoms.length > 0) ctx.symptoms = symptoms;
+    const applicableSymptoms = symptoms.filter(s => isFemale || s !== "missed_periods");
+    if (applicableSymptoms.length > 0) ctx.symptoms = applicableSymptoms;
     return Object.keys(ctx).length > 0 ? ctx : undefined;
   };
 
   const filledCount = Object.values(values).filter((v) => v.trim() !== "").length;
 
   useEffect(() => {
+    let active = true;
+    settingsService.getProfile().then(res => {
+      if (active) setIsFemale((res.data?.gender || '').trim().toLowerCase() === 'female');
+    }).catch(() => {
+      // Keep female-specific context hidden if the profile is unavailable.
+    });
     labResultService.list().then(setSavedResults).catch(() => {
       // Keep the add form usable if history cannot be loaded.
     });
+    return () => { active = false; };
   }, []);
 
   const handleChange = (key: string, val: string) => {
@@ -230,12 +240,12 @@ const LabResultsUpload = () => {
                       onChange={(e) => setResultDate(e.target.value)}
                       className="h-10 rounded-lg border-border bg-card text-sm" />
                   </div>
-                  <div className="space-y-1.5">
+                  {isFemale && <div className="space-y-1.5">
                     <label className="text-xs font-medium text-foreground" htmlFor="lab-cycle-day">Cycle day</label>
                     <Input id="lab-cycle-day" inputMode="numeric" placeholder="e.g. 3"
                       value={cycleDay} onChange={(e) => { if (/^\d{0,2}$/.test(e.target.value)) setCycleDay(e.target.value); }}
                       className="h-10 rounded-lg border-border bg-card text-sm" />
-                  </div>
+                  </div>}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {([
@@ -243,7 +253,7 @@ const LabResultsUpload = () => {
                     ["Currently pregnant", pregnant, setPregnant],
                     ["On hormonal contraception", contraception, setContraception],
                     ["Taking metformin", metformin, setMetformin],
-                  ] as const).map(([label, val, setter]) => (
+                  ] as const).filter(([label]) => isFemale || (label !== "Currently pregnant" && label !== "On hormonal contraception")).map(([label, val, setter]) => (
                     <div key={label} className="space-y-1.5">
                       <p className="text-xs font-medium text-foreground">{label}</p>
                       <div className="flex rounded-lg border border-border overflow-hidden">
@@ -266,7 +276,7 @@ const LabResultsUpload = () => {
                 <div className="space-y-1.5">
                   <p className="text-xs font-medium text-foreground">Symptoms (optional)</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {SYMPTOM_OPTIONS.map((s) => (
+                    {SYMPTOM_OPTIONS.filter(s => isFemale || s.key !== "missed_periods").map((s) => (
                       <button
                         key={s.key}
                         type="button"

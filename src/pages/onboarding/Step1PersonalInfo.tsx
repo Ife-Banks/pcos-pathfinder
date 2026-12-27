@@ -170,7 +170,8 @@ const Step1PersonalInfo = () => {
   ];
 
   const ethnicityOptions = [
-    { value: 'african', label: 'African' },
+    { value: 'african', label: 'Black African' },
+    { value: 'african_american', label: 'African American' },
     { value: 'asian', label: 'Asian' },
     { value: 'caucasian', label: 'White / Caucasian' },
     { value: 'hispanic', label: 'Hispanic / Latino' },

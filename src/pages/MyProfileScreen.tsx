@@ -59,7 +59,8 @@ import { useOnboarding } from "@/context/OnboardingContext";
 const TEAL = '#00897B';
 
 const ethnicityLabels: Record<string, string> = {
-  african: "African",
+  african: "Black African",
+  african_american: "African American",
   asian: "Asian",
   caucasian: "White / Caucasian",
   hispanic: "Hispanic / Latino",
@@ -573,10 +574,32 @@ const MyProfileScreen = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-display font-semibold text-sm text-gray-900">Demographics</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Personal, physical, and health details</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Ethnicity, nationality, blood group, genotype and physical details</p>
                   </div>
                   <ChevronRight className={`h-5 w-5 text-gray-500 transition-transform ${showDemographics ? 'rotate-90' : ''}`} />
                 </button>
+                {!showDemographics && (
+                  <div className="px-4 pb-4">
+                    <dl className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-4">
+                      {[
+                        { label: "Ethnicity", value: profileData?.ethnicity, labels: ethnicityLabels },
+                        { label: "Nationality", value: profileData?.nationality, labels: nationalityLabels },
+                        { label: "Blood Group", value: profileData?.blood_group },
+                        { label: "Genotype", value: profileData?.genotype },
+                      ].map(({ label, value, labels }) => (
+                        <div key={label} className="min-w-0">
+                          <dt className="text-xs text-gray-500">{label}</dt>
+                          <dd className="mt-1 text-sm font-semibold text-gray-900 break-words">
+                            {value?.trim() ? (labels?.[value.toLowerCase()] || value) : "Not set"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <button type="button" onClick={() => { setShowDemographics(true); startEditProfile(); }} className="mt-3 text-sm font-medium text-teal-700">
+                      Edit demographics
+                    </button>
+                  </div>
+                )}
                 {showDemographics && (
                   <div className="border-t border-gray-100">
                     <div className="flex justify-end px-4 pt-3">

@@ -7,7 +7,7 @@ export type Nationality =
   | 'other' | 'prefer_not';
 
 export type Ethnicity =
-  | 'african' | 'asian' | 'caucasian' | 'hispanic'
+  | 'african' | 'african_american' | 'asian' | 'caucasian' | 'hispanic'
   | 'middle_eastern' | 'other' | 'prefer_not_to_say';
 
 export type CycleRegularity = 'regular' | 'irregular';
