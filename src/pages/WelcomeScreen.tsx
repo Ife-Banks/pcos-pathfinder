@@ -882,6 +882,7 @@ import condImg23 from "@/assets/welcome/image_23.png";
 import condImg24 from "@/assets/welcome/image_24.png";
 import portalImage from "@/assets/welcome/image_25.png";
 import videoImage from "@/assets/welcome/image_26.png";
+import ctaBgImage from "@/assets/welcome/cta-bg.png";
 
 const NAV_LINKS = [
   { label: "Features", href: "#overview" },
@@ -1014,7 +1015,16 @@ const PORTAL_CATEGORIES: Record<string, { title: string; subtitle: string; icon:
 const LINKEDIN_ICON =
   "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z";
 
-const SOCIAL_LINKS: { label: string; href: string; icon?: string; svg?: string }[] = [
+const INSTAGRAM_ICON =
+  "M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03zm0 3.678c-3.405 0-6.162 2.76-6.162 6.162 0 3.405 2.76 6.162 6.162 6.162 3.405 0 6.162-2.76 6.162-6.162 0-3.405-2.76-6.162-6.162-6.162zM12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm7.846-10.405a1.441 1.441 0 0 1-2.88 0 1.44 1.44 0 0 1 2.88 0z";
+
+const TIKTOK_ICON =
+  "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z";
+
+const WHATSAPP_ICON =
+  "M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.03-2.48c.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.83 2.04.9 2.19.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.05 1.14 1.01 2.1 1.33 2.4 1.48.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.07.13.07.75-.17 1.43Z";
+
+const SOCIAL_LINKS: { label: string; href: string; svg: string }[] = [
   {
     label: "AIMHER Health on LinkedIn",
     href: "https://www.linkedin.com/company/aimher-health/",
@@ -1023,12 +1033,17 @@ const SOCIAL_LINKS: { label: string; href: string; icon?: string; svg?: string }
   {
     label: "AIMHER Health on Instagram",
     href: "https://www.instagram.com/aimherhealth/",
-    icon: "https://cdn.simpleicons.org/instagram",
+    svg: INSTAGRAM_ICON,
+  },
+  {
+    label: "Chat with AIMHER Health on WhatsApp",
+    href: "https://wa.me/2348129524692",
+    svg: WHATSAPP_ICON,
   },
   {
     label: "AIMHER Health on TikTok",
     href: "https://www.tiktok.com/@aimherhealth",
-    icon: "https://cdn.simpleicons.org/tiktok",
+    svg: TIKTOK_ICON,
   },
 ];
 
@@ -2131,7 +2146,12 @@ const WelcomeScreen = () => {
           </div>
         </section>
 
-        <section id="create-account" className="relative overflow-hidden py-section bg-light-primary text-light-on-primary">
+        <section id="create-account" className="relative overflow-hidden py-10 md:py-12 bg-light-primary text-light-on-primary">
+          <img
+            src={ctaBgImage}
+            alt="Happy family running together in a sunlit field representing everyday health and wellness"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
           <div className="absolute inset-0 bg-gradient-to-r from-light-primary/90 via-light-primary/80 to-light-primary/65" aria-hidden="true" />
           <div className="relative max-w-7xl mx-auto px-page-margin flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-xl">
             <div className="flex flex-col gap-gutter-sm max-w-2xl">
@@ -2144,7 +2164,7 @@ const WelcomeScreen = () => {
             </div>
             <button
               onClick={() => navigate("/signup")}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-lg bg-light-surface-container-lowest text-light-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low shrink-0"
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-DEFAULT bg-light-surface-container-lowest text-light-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low shrink-0"
             >
               Create Patient Account <ArrowRight className="text-title-md" />
             </button>
@@ -2152,41 +2172,67 @@ const WelcomeScreen = () => {
         </section>
       </main>
 
-      <footer id="about" className="bg-light-surface-container-low border-t border-light-outline-variant/40 py-12">
+      <footer id="about" className="bg-teal-900 text-white border-t border-teal-800 py-8">
         <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
           <div className="md:col-span-5 flex flex-col gap-gutter-sm">
-            <Logo variant="full" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
-            <p className="font-body text-body-sm text-light-on-surface-variant max-w-sm">
+            <a
+              href="#top"
+              onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              className="inline-flex items-center w-fit bg-white rounded-full px-4 py-2 shadow-sm"
+              aria-label="Back to top"
+            >
+              <Logo variant="full" />
+            </a>
+            <p className="font-body text-body-sm text-teal-200 max-w-sm leading-relaxed">
               AI-MSHM Clinical Decision Support System for early detection of PMHRS (PMOS &amp; MAMH) and associated cardiometabolic risks.
             </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
+            <p className="font-body text-body-sm text-teal-200">
               hello@aimherhealth.com · +234 812 9524 692 · Lagos, Nigeria
             </p>
+            <div className="flex flex-wrap items-center gap-gutter-xs pt-2" aria-label="AIMHER Health social media">
+              {SOCIAL_LINKS.map((s) => (
+                <a
+                  key={s.href}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.label}
+                  className="w-9 h-9 rounded-lg border border-teal-700 bg-teal-800 text-teal-100 hover:text-white hover:bg-teal-700 transition-colors duration-state-change ease-state-change inline-flex items-center justify-center"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d={s.svg} />
+                  </svg>
+                </a>
+              ))}
+            </div>
           </div>
 
           <div className="md:col-span-2 flex flex-col gap-gutter-sm">
-            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Platform</h3>
-            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+            <h3 className="font-label text-label-md text-teal-300 uppercase tracking-wider">Platform</h3>
+            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-teal-100">
               {NAV_LINKS.slice(0, 3).map((l) => (
                 <li key={l.href}>
-                  <a href={l.href} onClick={(e) => { e.preventDefault(); scrollTo(l.href); }} className="hover:text-light-primary">{l.label}</a>
+                  <a href={l.href} onClick={(e) => { e.preventDefault(); scrollTo(l.href); }} className="hover:text-white transition-colors">{l.label}</a>
                 </li>
               ))}
+              <li>
+                <a href="#premium-features" onClick={(e) => { e.preventDefault(); scrollTo("#premium-features"); }} className="hover:text-white transition-colors">Plans</a>
+              </li>
             </ul>
           </div>
 
           <div className="md:col-span-2 flex flex-col gap-gutter-sm">
-            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Company</h3>
-            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+            <h3 className="font-label text-label-md text-teal-300 uppercase tracking-wider">Company</h3>
+            <ul className="flex flex-col gap-gutter-xs font-body text-body-sm text-teal-100">
               {["About Us", "Blog", "Careers", "Contact Us"].map((l) => (
-                <li key={l}><a href="#about" className="hover:text-light-primary">{l}</a></li>
+                <li key={l}><a href="#about" className="hover:text-white transition-colors">{l}</a></li>
               ))}
             </ul>
           </div>
 
           <div className="md:col-span-3 flex flex-col gap-gutter-sm">
-            <h3 className="font-label text-label-md text-light-on-surface uppercase tracking-wider">Stay Updated</h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Get the latest AI health insights and updates.</p>
+            <h3 className="font-label text-label-md text-teal-300 uppercase tracking-wider">Stay Updated</h3>
+            <p className="font-body text-body-sm text-teal-200">Get the latest AI health insights and updates.</p>
             <form
               className="flex items-center gap-gutter-xs"
               onSubmit={(e) => e.preventDefault()}
@@ -2195,12 +2241,12 @@ const WelcomeScreen = () => {
               <input
                 id="newsletter-email"
                 type="email"
-                placeholder="you@example.com"
-                className="w-full px-3 py-2 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-sm text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus:border-light-primary"
+                placeholder="Enter your email"
+                className="w-full px-3 py-2 rounded-DEFAULT bg-teal-800 border border-teal-700 font-body text-body-sm text-white placeholder-teal-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus:border-teal-500"
               />
               <button
                 type="submit"
-                className="px-gutter-md py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0"
+                className="px-gutter-md py-2 rounded-DEFAULT bg-white text-teal-900 font-label text-label-md hover:bg-teal-100 transition-colors duration-state-change ease-state-change shrink-0"
               >
                 Subscribe
               </button>
@@ -2208,32 +2254,11 @@ const WelcomeScreen = () => {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-page-margin mt-10 pt-6 border-t border-light-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-light-on-surface-variant">
+        <div className="max-w-7xl mx-auto px-page-margin mt-6 pt-5 border-t border-teal-800 flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-teal-400">
           <span>© 2025 AIMHER Health. All rights reserved.</span>
-          <div className="flex items-center gap-gutter-md">
-            <span className="font-label text-label-md uppercase tracking-wider">Follow us</span>
-            {SOCIAL_LINKS.map((s) => (
-              <a
-                key={s.href}
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                className="w-8 h-8 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/60 inline-flex items-center justify-center hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
-              >
-                {s.svg ? (
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
-                    <path d={s.svg} />
-                  </svg>
-                ) : (
-                  <img src={s.icon} alt="" className="w-4 h-4" aria-hidden="true" />
-                )}
-              </a>
-            ))}
-          </div>
           <div className="flex items-center gap-gutter-lg">
             {["Privacy Policy", "Terms of Use", "Cookie Notice"].map((l) => (
-              <a key={l} href="#about" className="hover:text-light-primary">{l}</a>
+              <a key={l} href="#about" className="hover:text-white transition-colors">{l}</a>
             ))}
           </div>
         </div>
