@@ -433,18 +433,18 @@ const AppRoutes = () => {
                     <Route path="/checkin/evening" element={<SubscriptionGate require="active"><EveningCheckIn /></SubscriptionGate>} />
                     <Route path="/period-logging" element={<SubscriptionGate require="active"><PeriodLogging /></SubscriptionGate>} />
                     <Route path="/cycle-history" element={<SubscriptionGate require="active"><CycleHistory /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/hirsutism" element={<SubscriptionGate require="premium"><HirsutismScoring /></SubscriptionGate>} />
-                    <Route path="/phq4" element={<SubscriptionGate require="premium"><PHQ4Assessment /></SubscriptionGate>} />
-                    <Route path="/weekly-tools" element={<SubscriptionGate require="premium"><WeeklyToolsScreen /></SubscriptionGate>} />
-                    <Route path="/daily-tools" element={<SubscriptionGate require="premium"><DailyToolsScreen /></SubscriptionGate>} />
-                    <Route path="/daily-continuous" element={<SubscriptionGate require="premium"><DailyContinuousScreen /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/mental-wellness" element={<SubscriptionGate require="premium"><MentalWellness /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/mood-check" element={<SubscriptionGate require="premium"><MoodCheck /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/focus-memory" element={<SubscriptionGate require="premium"><FocusMemory /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/sleep-quality" element={<SubscriptionGate require="premium"><SleepQuality /></SubscriptionGate>} />
-                    <Route path="/weekly-tools/results" element={<SubscriptionGate require="premium"><CombinedResults /></SubscriptionGate>} />
-                    <Route path="/lab-results" element={<SubscriptionGate require="premium"><LabResultsUpload /></SubscriptionGate>} />
-                    <Route path="/ultrasound-upload" element={<SubscriptionGate require="premium"><UltrasoundUpload /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/hirsutism" element={<SubscriptionGate require="classic"><HirsutismScoring /></SubscriptionGate>} />
+                    <Route path="/phq4" element={<SubscriptionGate require="classic"><PHQ4Assessment /></SubscriptionGate>} />
+                    <Route path="/weekly-tools" element={<SubscriptionGate require="classic"><WeeklyToolsScreen /></SubscriptionGate>} />
+                    <Route path="/daily-tools" element={<SubscriptionGate require="classic"><DailyToolsScreen /></SubscriptionGate>} />
+                    <Route path="/daily-continuous" element={<SubscriptionGate require="classic"><DailyContinuousScreen /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/mental-wellness" element={<SubscriptionGate require="classic"><MentalWellness /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/mood-check" element={<SubscriptionGate require="classic"><MoodCheck /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/focus-memory" element={<SubscriptionGate require="classic"><FocusMemory /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/sleep-quality" element={<SubscriptionGate require="classic"><SleepQuality /></SubscriptionGate>} />
+                    <Route path="/weekly-tools/results" element={<SubscriptionGate require="classic"><CombinedResults /></SubscriptionGate>} />
+                    <Route path="/lab-results" element={<SubscriptionGate require="classic"><LabResultsUpload /></SubscriptionGate>} />
+                    <Route path="/ultrasound-upload" element={<SubscriptionGate require="classic"><UltrasoundUpload /></SubscriptionGate>} />
                     <Route path="/clinical-status" element={<SubscriptionGate require="premium"><ClinicalDataStatus /></SubscriptionGate>} />
                     <Route path="/risk-score" element={<SubscriptionGate require="premium"><PCOSRiskScore /></SubscriptionGate>} />
                     <Route path="/risk-trend" element={<SubscriptionGate require="premium"><RiskScoreTrend /></SubscriptionGate>} />

@@ -7,7 +7,7 @@ import { subscriptionAPI } from '@/services/subscriptionService';
 import TrialModal from './TrialModal';
 
 interface Props {
-  require: 'active' | 'premium';
+  require: 'active' | 'classic' | 'premium';
   children: ReactNode;
 }
 
@@ -71,6 +71,7 @@ export const SubscriptionGate = ({ require, children }: Props) => {
 
   const blocked =
     require === 'active' ? !subscription.is_active :
+    require === 'classic' ? !subscription.has_classic_access :
     require === 'premium' ? !subscription.has_premium_access : false;
 
   if (!blocked) return <>{children}</>;
@@ -89,7 +90,9 @@ export const SubscriptionGate = ({ require, children }: Props) => {
         <p className="text-gray-500 text-sm mb-6">
           {subscription.status === 'expired' && subscription.is_trial
             ? 'Your free trial has expired. Upgrade to keep monitoring your health.'
-            : 'This feature is available on the Premium plan. Upgrade to unlock it.'}
+            : require === 'premium'
+              ? 'This feature is available on the Premium plan. Upgrade to unlock it.'
+              : 'This feature is available on the Classic plan and above. Upgrade to unlock it.'}
         </p>
         <Button
           className="w-full bg-teal-600 hover:bg-teal-700 text-white rounded-xl"
@@ -100,7 +103,7 @@ export const SubscriptionGate = ({ require, children }: Props) => {
         <button
           className="mt-3 text-sm text-gray-400 hover:text-gray-600"
           onClick={async () => {
-            if (require === 'premium') {
+            if (require !== 'active') {
               // Soft gate: they can go back to the dashboard
               navigate('/dashboard');
             } else {
@@ -110,7 +113,7 @@ export const SubscriptionGate = ({ require, children }: Props) => {
             }
           }}
         >
-          {require === 'premium' ? 'Back to dashboard' : 'Sign out'}
+          {require !== 'active' ? 'Back to dashboard' : 'Sign out'}
         </button>
       </div>
     </div>

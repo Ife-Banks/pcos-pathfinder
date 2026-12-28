@@ -1,8 +1,11 @@
 import apiClient from './apiClient';
 
+export type SubscriptionPlan = 'trial' | 'basic' | 'classic' | 'premium';
+export type PaidPlan = Exclude<SubscriptionPlan, 'trial'>;
+
 export interface SubscriptionData {
   id: string;
-  plan: 'trial' | 'basic' | 'premium';
+  plan: SubscriptionPlan;
   status: 'active' | 'expired' | 'cancelled';
   trial_activated: boolean;
   trial_start: string;
@@ -12,6 +15,7 @@ export interface SubscriptionData {
   is_active: boolean;
   is_trial: boolean;
   days_remaining: number;
+  has_classic_access: boolean;
   has_premium_access: boolean;
 }
 
@@ -24,15 +28,8 @@ export const subscriptionAPI = {
     const res = await apiClient.post('/subscriptions/start-trial/');
     return res.data.data;
   },
-  initiatePayment: async (plan: 'basic' | 'premium', callbackUrl: string) => {
-    const res = await apiClient.post('/subscriptions/initiate/', {
-      plan,
-      callback_url: callbackUrl,
-    });
-    return res.data as { authorization_url: string; reference: string };
-  },
-  verifyPayment: async (reference: string) => {
-    const res = await apiClient.post('/subscriptions/verify/', { reference });
-    return res.data.data as SubscriptionData;
+  initiatePayment: async (plan: PaidPlan) => {
+    const res = await apiClient.post('/subscriptions/initiate/', { plan });
+    return res.data as { payment_url: string };
   },
 };
