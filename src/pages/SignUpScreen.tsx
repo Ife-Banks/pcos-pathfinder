@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft, Check, X } from "lucide-react";
 import { authAPI } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
@@ -15,6 +15,7 @@ const SignUpScreen = () => {
   const navigate = useNavigate();
   const { user, accessToken, routeAfterLogin } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<SignupErrors>({});
   const submitting = useRef(false);
@@ -52,6 +53,21 @@ const SignUpScreen = () => {
       ...(field === 'password' ? { confirmPassword: undefined } : {}), general: undefined }));
     toast.dismiss('signup-feedback');
   };
+
+  const passwordChecks = [
+    { label: "At least 8 characters", met: form.password.length >= 8 },
+    {
+      label: "Not entirely numbers",
+      met: form.password.length > 0 && !/^\d+$/.test(form.password),
+    },
+  ];
+  const showPasswordChecks = form.password.length > 0;
+  const confirmPasswordStatus =
+    form.confirmPassword.length === 0
+      ? null
+      : form.password === form.confirmPassword
+        ? "match"
+        : "mismatch";
 
   const validateForm = () => {
     const newErrors: SignupErrors = {};
@@ -230,6 +246,25 @@ const SignUpScreen = () => {
               </button>
             </div>
             <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters. Avoid common passwords or passwords made only of numbers.</p>
+            {showPasswordChecks && (
+              <div className="space-y-1 pt-1">
+                {passwordChecks.map((check) => (
+                  <p
+                    key={check.label}
+                    className={`flex items-center gap-1.5 text-xs ${
+                      check.met ? "text-green-600" : "text-muted-foreground"
+                    }`}
+                  >
+                    {check.met ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <X className="h-3.5 w-3.5" />
+                    )}
+                    {check.label}
+                  </p>
+                ))}
+              </div>
+            )}
             {errors.password && (
               <p id="password-error" className="text-sm text-destructive">{errors.password}</p>
             )}
@@ -237,19 +272,53 @@ const SignUpScreen = () => {
 
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirm Password</Label>
-            <Input
-              id="confirmPassword"
-              autoComplete="new-password"
-              disabled={isLoading}
-              aria-invalid={!!errors.confirmPassword}
-              aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
-              type="password"
-              placeholder="Re-enter password"
-              value={form.confirmPassword}
-              onChange={(e) =>
-                updateField('confirmPassword', e.target.value)
-              }
-            />
+            <div className="relative">
+              <Input
+                id="confirmPassword"
+                autoComplete="new-password"
+                disabled={isLoading}
+                aria-invalid={!!errors.confirmPassword}
+                aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
+                type={showConfirmPassword ? "text" : "password"}
+                className="pr-12"
+                placeholder="Re-enter password"
+                value={form.confirmPassword}
+                onChange={(e) =>
+                  updateField('confirmPassword', e.target.value)
+                }
+              />
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                aria-pressed={showConfirmPassword}
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            {confirmPasswordStatus && !errors.confirmPassword && (
+              <p
+                className={`flex items-center gap-1.5 text-xs ${
+                  confirmPasswordStatus === "match"
+                    ? "text-green-600"
+                    : "text-destructive"
+                }`}
+              >
+                {confirmPasswordStatus === "match" ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <X className="h-3.5 w-3.5" />
+                )}
+                {confirmPasswordStatus === "match"
+                  ? "Passwords match"
+                  : "Passwords do not match"}
+              </p>
+            )}
             {errors.confirmPassword && (
               <p id="confirmPassword-error" className="text-sm text-destructive">
                 {errors.confirmPassword}

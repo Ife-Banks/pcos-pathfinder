@@ -2,11 +2,12 @@ import axios, { AxiosError } from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://ai-mshm-backend-d47t.onrender.com/api/v1';
 
-const isCancelError = (error: any): boolean => {
+const isCancelError = (error: unknown): boolean => {
+  const err = error as { message?: string; name?: string; code?: string };
   return axios.isCancel(error) || 
-         error?.message === 'canceled' || 
-         error?.name === 'CanceledError' || 
-         error?.code === 'ERR_CANCELED';
+         err?.message === 'canceled' || 
+         err?.name === 'CanceledError' || 
+         err?.code === 'ERR_CANCELED';
 };
 
 // Note: NO trailing slash on baseURL. All endpoint paths start after /api/v1 (e.g. /auth/me/, /centers/phc/profile/)
@@ -15,17 +16,29 @@ export const apiClient = axios.create({
   timeout: 120000,
 });
 
-const isRegistrationRequest = (url?: string) =>
-  ['/auth/register/', '/direct/register/'].includes(url?.split('?')[0] ?? '');
+const PUBLIC_AUTH_PATHS = [
+  '/auth/register/',
+  '/auth/login/',
+  '/auth/forgot-password/',
+  '/auth/resend-verification/',
+  '/auth/verify-email/',
+  '/auth/reset-password/',
+  '/auth/token/refresh/',
+  '/direct/register/',
+];
 
-// Registration must not inherit an expired token from a previous session.
+const isPublicAuthPath = (url?: string) =>
+  PUBLIC_AUTH_PATHS.some((path) => url?.includes(path));
+
+// Attach token to authenticated requests only — public auth endpoints must
+// never carry a (possibly stale) Bearer token, because DRF rejects invalid
+// credentials before AllowAny permissions run.
 apiClient.interceptors.request.use((config) => {
-  if (isRegistrationRequest(config.url)) {
+  if (isPublicAuthPath(config.url)) {
     config.headers.delete('Authorization');
     return config;
   }
   const token = localStorage.getItem('access_token');
-  
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -33,9 +46,12 @@ apiClient.interceptors.request.use((config) => {
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: Function; reject: Function }> = [];
+let failedQueue: Array<{
+  resolve: (token: string | null) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach(({ resolve, reject }) => {
     if (error) reject(error);
     else resolve(token);
@@ -74,8 +90,8 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Skip 401 interceptor for login endpoints — let the caller handle auth errors
-    if (originalRequest.url?.includes('/auth/login/') || isRegistrationRequest(originalRequest.url)) {
+    // Skip the refresh flow for public auth endpoints — let the caller handle auth errors
+    if (isPublicAuthPath(originalRequest.url)) {
       return Promise.reject(error);
     }
 
