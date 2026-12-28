@@ -809,42 +809,79 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroThreeBackdrop } from "@/components/welcome/HeroThreeBackdrop";
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
   Brain,
+  BrainCog,
   Building2,
-  CheckCircle2,
+  Calendar,
+  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Clock,
+  Cloudy,
+  Dna,
   Droplets,
+  Frown,
+  FlaskConical,
+  Flower2,
+  Gauge,
   Heart,
+  HeartHandshake,
   HeartPulse,
   Hospital,
+  Info,
   Lightbulb,
   Menu,
+  Microscope,
+  Moon,
   Network,
   Play,
   Route,
-  Send,
   Settings2,
+  ShieldPlus,
+  Smile,
+  Sparkles,
   Stethoscope,
+  Sun,
+  Upload,
   User,
+  UtensilsCrossed,
+  Wind,
   X,
+  Zap,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
+import heroBandBg from "@/assets/welcome/hero-band-bg.png";
 import heroImage from "@/assets/welcome/image_1.png";
 import vitalsImage from "@/assets/welcome/image_2.png";
-import mentalImage from "@/assets/welcome/image_3.png";
-import metabolicImage from "@/assets/welcome/image_4.png";
-import cardioImage from "@/assets/welcome/image_5.png";
-import reproImage from "@/assets/welcome/image_6.png";
-import maleImage from "@/assets/welcome/image_7.png";
-import portalImage from "@/assets/welcome/image_8.png";
-import videoImage from "@/assets/welcome/image_9.png";
+import condImg3 from "@/assets/welcome/image_3.png";
+import condImg4 from "@/assets/welcome/image_4.png";
+import condImg5 from "@/assets/welcome/image_5.png";
+import condImg6 from "@/assets/welcome/image_6.png";
+import condImg7 from "@/assets/welcome/image_7.png";
+import condImg8 from "@/assets/welcome/image_8.png";
+import condImg9 from "@/assets/welcome/image_9.png";
+import condImg10 from "@/assets/welcome/image_10.png";
+import condImg11 from "@/assets/welcome/image_11.png";
+import condImg12 from "@/assets/welcome/image_12.png";
+import condImg13 from "@/assets/welcome/image_13.png";
+import condImg14 from "@/assets/welcome/image_14.png";
+import condImg15 from "@/assets/welcome/image_15.png";
+import condImg16 from "@/assets/welcome/image_16.png";
+import condImg17 from "@/assets/welcome/image_17.png";
+import condImg18 from "@/assets/welcome/image_18.png";
+import condImg19 from "@/assets/welcome/image_19.png";
+import condImg20 from "@/assets/welcome/image_20.png";
+import condImg21 from "@/assets/welcome/image_21.png";
+import condImg22 from "@/assets/welcome/image_22.png";
+import condImg23 from "@/assets/welcome/image_23.png";
+import condImg24 from "@/assets/welcome/image_24.png";
+import portalImage from "@/assets/welcome/image_25.png";
+import videoImage from "@/assets/welcome/image_26.png";
 
 const NAV_LINKS = [
   { label: "Features", href: "#overview" },
@@ -882,60 +919,46 @@ const PHONE_SLIDES = [
 ];
 
 const CONDITION_FILTERS = [
-  { key: "all", label: "All Domains (5)" },
-  { key: "mental", label: "Mental" },
-  { key: "metabolic", label: "Metabolic" },
-  { key: "cardiovascular", label: "Cardiovascular" },
-  { key: "reproductive", label: "Reproductive" },
-  { key: "male-endocrine", label: "Male Endocrine" },
+  { key: "all", label: "All Conditions (23)" },
+  { key: "mental", label: "Mental (9)" },
+  { key: "metabolic", label: "Metabolic (2)" },
+  { key: "cardiovascular", label: "Cardiovascular (3)" },
+  { key: "reproductive", label: "Reproductive (3)" },
+  { key: "male-endocrine", label: "Male Endocrine (6)" },
 ];
 
+const CONDITION_CATEGORY_LABELS: Record<string, string> = {
+  mental: "Mental",
+  metabolic: "Metabolic",
+  cardiovascular: "Cardiovascular",
+  reproductive: "Reproductive",
+  "male-endocrine": "Male Endocrine",
+};
+
 const CONDITIONS = [
-  {
-    category: "mental",
-    title: "Mental Health & Wellness",
-    desc: "Daily tracking of mood, sleep, cognitive focus, and stress resilience.",
-    icon: Brain,
-    img: mentalImage,
-    imgAlt: "Black woman and White man having a calm conversation in a sunlit living room",
-    tags: ["Mood", "Sleep Quality", "Focus & Memory", "Mental Wellness", "Mood Disorder", "Anxiety", "Depression", "PMDD", "Chronic Stress"],
-  },
-  {
-    category: "metabolic",
-    title: "Metabolic Health",
-    desc: "Early insulin resistance and glycemic pattern stratification.",
-    icon: Droplets,
-    img: metabolicImage,
-    imgAlt: "White woman and Black man checking metabolic health metrics in a bright kitchen",
-    tags: ["Type 2 Diabetes", "Metabolic Syndrome"],
-  },
-  {
-    category: "cardiovascular",
-    title: "Cardiovascular",
-    desc: "Autonomic HRV, vascular load, and heart risk monitoring.",
-    icon: HeartPulse,
-    img: cardioImage,
-    imgAlt: "Black man and White woman walking outdoors with smartwatches",
-    tags: ["Stroke", "Heart Failure", "Cardiovascular Conditions"],
-  },
-  {
-    category: "reproductive",
-    title: "Reproductive Health",
-    desc: "Cycle-linked hormonal screening and preventative uterine care.",
-    icon: Heart,
-    img: reproImage,
-    imgAlt: "Black woman patient and White female doctor reviewing reproductive health trends on a tablet",
-    tags: ["Infertility", "Endometrial Cancer", "Dysmenorrhoea"],
-  },
-  {
-    category: "male-endocrine",
-    title: "Male Endocrine Metabolic Syndrome",
-    desc: "Early detection of male hormonal, metabolic, and reproductive risks.",
-    icon: HeartPulse,
-    img: maleImage,
-    imgAlt: "Black man and White man talking outdoors after a morning workout wearing fitness watches",
-    tags: ["Metabolic Phenotype", "Functional Hypogonadism", "Sexual Dysfunction", "Prostate Condition", "Male Subfertility"],
-  },
+  { category: "mental", img: condImg3, icon: Smile, title: "Mood", desc: "Daily emotional balance and affective pattern tracking across cycle phases." },
+  { category: "mental", img: condImg4, icon: Moon, title: "Sleep Quality", desc: "Restorative sleep duration, latency, and overnight HRV recovery insights." },
+  { category: "mental", img: condImg5, icon: Brain, title: "Focus & Memory", desc: "Cognitive clarity, attention span, and brain-fog trend tracking." },
+  { category: "mental", img: condImg6, icon: Sparkles, title: "Mental Wellness", desc: "Holistic psychological resilience and daily emotional wellbeing checks." },
+  { category: "mental", img: condImg3, icon: Frown, title: "Mood Disorder", desc: "Early detection of cyclical or persistent mood shifts linked to hormones." },
+  { category: "mental", img: condImg7, icon: Wind, title: "Anxiety", desc: "Autonomic arousal, restlessness, and worry pattern stratification." },
+  { category: "mental", img: condImg8, icon: Cloudy, title: "Depression", desc: "Longitudinal mood, energy, and behavioral risk screening for early care." },
+  { category: "mental", img: condImg9, icon: BrainCog, title: "PMDD", desc: "Premenstrual dysphoric disorder and luteal-phase mood monitoring." },
+  { category: "mental", img: condImg10, icon: Flower2, title: "Chronic Stress", desc: "Allostatic load, cortisol rhythm, and HRV stress resilience markers." },
+  { category: "metabolic", img: condImg11, icon: Droplets, title: "Type 2 Diabetes", desc: "Glycemic variability and early insulin resistance stratification." },
+  { category: "metabolic", img: condImg12, icon: Activity, title: "Metabolic Syndrome", desc: "Combined cardiometabolic, lipid, and insulin-sensitivity profiling." },
+  { category: "cardiovascular", img: condImg13, icon: HeartPulse, title: "Stroke", desc: "Vascular risk stratification and blood pressure trend alerts." },
+  { category: "cardiovascular", img: condImg14, icon: HeartHandshake, title: "Heart Failure", desc: "Resting heart rate, fluid-shift, and cardiac load surveillance." },
+  { category: "cardiovascular", img: condImg15, icon: Heart, title: "Cardiovascular Conditions", desc: "Autonomic HRV, vascular load, and heart rhythm monitoring." },
+  { category: "reproductive", img: condImg16, icon: Dna, title: "Infertility", desc: "Ovulatory pattern tracking and reproductive conception insights." },
+  { category: "reproductive", img: condImg17, icon: ShieldPlus, title: "Endometrial Cancer", desc: "Uterine health monitoring and preventative cancer risk screening." },
+  { category: "reproductive", img: condImg18, icon: Zap, title: "Dysmenorrhoea", desc: "Severe menstrual pain, cramping, and cycle symptom logging." },
+  { category: "male-endocrine", img: condImg19, icon: Gauge, title: "Metabolic Phenotype", desc: "Male insulin sensitivity and visceral metabolic risk profiling." },
+  { category: "male-endocrine", img: condImg20, icon: FlaskConical, title: "Functional Hypogonadism", desc: "MAMH testosterone-metabolic axis risk stratification and triage." },
+  { category: "male-endocrine", img: condImg21, icon: HeartHandshake, title: "Sexual Dysfunction", desc: "Vascular, hormonal, and stress-linked function monitoring." },
+  { category: "male-endocrine", img: condImg22, icon: Info, title: "Prostate Condition", desc: "Preventative urinary and prostate health risk screening." },
+  { category: "male-endocrine", img: condImg23, icon: Microscope, title: "Male Subfertility", desc: "Endocrine and metabolic factors impacting male reproductive health." },
+  { category: "male-endocrine", img: condImg24, icon: Activity, title: "Metabolic Hypogonadism", desc: "Metabolic-associated hypogonadism (MAMH) insulin and androgen axis tracking." },
 ];
 
 const PORTAL_CATEGORIES: Record<string, { title: string; subtitle: string; icon: typeof User; items: { name: string; desc: string; to: string }[] }> = {
@@ -1009,18 +1032,84 @@ const SOCIAL_LINKS: { label: string; href: string; icon?: string; svg?: string }
   },
 ];
 
-const PREMIUM_FEATURES = [
+type PlanPhoneRow = {
+  kind: "row" | "card" | "cta";
+  label?: string;
+  sub?: string;
+  title?: string;
+  body?: string;
+  icon?: typeof Sun;
+  accent?: boolean;
+  cta?: string;
+};
+
+const PLANS = [
   {
-    title: "Medication tracking & customised reminders",
-    body: "Medication tracking and daily reminders help you stay consistent with prescriptions and supplements to build healthier habits.",
+    key: "basic",
+    pill: "Basic Plan",
+    phoneBadge: "Basic",
+    phoneTitle: "Basic · Core Monitoring",
+    phoneRows: [
+      { kind: "row", label: "Daily Check-Ins", sub: "Morning & evening", icon: Sun, accent: true },
+      { kind: "row", label: "Period & Cycle", sub: "Personal dashboard", icon: Calendar },
+      { kind: "row", label: "Daily Health Tips", sub: "Health profile guidance", icon: Lightbulb },
+      { kind: "card", label: "Focus", sub: "Individuals" },
+    ] as PlanPhoneRow[],
+    cardBadge: "Basic Plan",
+    popular: false,
+    cardTitle: "Core health monitoring for individuals",
+    cardFeatures: [
+      "Daily check-ins (morning & evening)",
+      "Period & cycle tracking",
+      "Personal dashboard & health profile",
+      "Daily health tips",
+    ],
+    cta: "Choose Basic Plan",
+    summary: "Daily check-ins, period & cycle tracking, personal dashboard, health profile, and daily health tips.",
   },
   {
-    title: "Richer insights into your data",
-    body: "Even more detailed, easy-to-understand longitudinal insights connecting cycle phases, HRV recovery, and metabolic trends.",
+    key: "classic",
+    pill: "Classic Plan",
+    phoneBadge: "Classic",
+    phoneTitle: "Classic · Guided Care",
+    phoneRows: [
+      { kind: "row", label: "Lab & Ultrasound Upload", sub: "Laboratory documents", icon: Upload },
+      { kind: "row", label: "Nutrition Advice", sub: "Hormonal meal guidance", icon: UtensilsCrossed },
+      { kind: "card", label: "Weekly Tools", title: "Mood, sleep & focus" },
+      { kind: "card", label: "Includes", sub: "Everything in Basic" },
+    ] as PlanPhoneRow[],
+    cardBadge: "Popular · Classic Plan",
+    popular: true,
+    cardTitle: "Guided tracking, lab uploads & nutrition advice",
+    cardFeatures: [
+      "Everything in Basic",
+      "Weekly tools (mood, sleep, focus)",
+      "Upload of laboratory documents & ultrasound",
+      "Nutrition advice & meal guidance",
+    ],
+    cta: "Choose Classic Plan",
+    summary: "Everything in Basic plus weekly mood/sleep/focus tools, laboratory document uploads, and nutrition advice.",
   },
   {
-    title: "Premium report",
-    body: "Consolidated in-depth clinical reports that can be automatically sent by AIMHER Health to doctors or caregivers selected by you.",
+    key: "premium",
+    pill: "Premium Plan",
+    phoneBadge: "Premium",
+    phoneTitle: "Premium · Popular",
+    phoneRows: [
+      { kind: "card", label: "Condition Severity Analysis", title: "AI risk & SHAP insights" },
+      { kind: "cta", label: "Clinician Consultation", body: "Direct consultation with clinicians plus triage & clinical summary.", icon: Stethoscope, cta: "Full AI-Powered Care" },
+    ] as PlanPhoneRow[],
+    cardBadge: "Premium Plan",
+    popular: false,
+    cardTitle: "Full AI-powered monitoring & clinician care",
+    cardFeatures: [
+      "Everything in Classic",
+      "AI risk score, trend & SHAP explainability",
+      "Analysis of the severity conditions & triage",
+      "Direct consultation with the Clinicians",
+    ],
+    cta: "Choose Premium Plan",
+    summary: "Everything in Classic plus AI risk & SHAP analysis, condition severity analysis, and direct clinician consultation.",
   },
 ];
 
@@ -1036,6 +1125,7 @@ const CarouselControls = ({
   onNext,
   onDot,
   ariaLabel,
+  tone = "light",
 }: {
   count: number;
   active: number;
@@ -1043,40 +1133,52 @@ const CarouselControls = ({
   onNext: () => void;
   onDot: (i: number) => void;
   ariaLabel: string;
-}) => (
-  <div className="flex items-center justify-center gap-gutter-md" aria-label={ariaLabel}>
-    <button
-      type="button"
-      aria-label="Previous slide"
-      onClick={onPrev}
-      className="w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
-    >
-      <ChevronLeft className="text-title-md" />
-    </button>
-    <div className="flex items-center gap-gutter-sm" role="tablist">
-      {Array.from({ length: count }).map((_, i) => (
-        <button
-          key={i}
-          type="button"
-          aria-label={`Slide ${i + 1} of ${count}`}
-          aria-selected={i === active}
-          onClick={() => onDot(i)}
-          className={`w-2.5 h-2.5 rounded-full transition-opacity duration-state-change ${
-            i === active ? "bg-light-on-primary" : "bg-light-on-primary/40"
-          }`}
-        />
-      ))}
+  tone?: "light" | "teal";
+}) => {
+  const teal = tone === "teal";
+  return (
+    <div className="flex items-center justify-center gap-gutter-md" aria-label={ariaLabel}>
+      <button
+        type="button"
+        aria-label="Previous slide"
+        onClick={onPrev}
+        className={
+          teal
+            ? "w-10 h-10 rounded-lg border border-teal-700 bg-teal-800 text-white inline-flex items-center justify-center hover:bg-teal-700 transition-colors duration-state-change ease-state-change"
+            : "w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+        }
+      >
+        <ChevronLeft className="text-title-md" />
+      </button>
+      <div className="flex items-center gap-gutter-sm" role="tablist">
+        {Array.from({ length: count }).map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Slide ${i + 1} of ${count}`}
+            aria-selected={i === active}
+            onClick={() => onDot(i)}
+            className={`w-2.5 h-2.5 rounded-full transition-opacity duration-state-change ${
+              i === active ? "bg-light-on-primary" : "bg-light-on-primary/40"
+            }`}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-label="Next slide"
+        onClick={onNext}
+        className={
+          teal
+            ? "w-10 h-10 rounded-lg border border-teal-700 bg-teal-800 text-white inline-flex items-center justify-center hover:bg-teal-700 transition-colors duration-state-change ease-state-change"
+            : "w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+        }
+      >
+        <ChevronRight className="text-title-md" />
+      </button>
     </div>
-    <button
-      type="button"
-      aria-label="Next slide"
-      onClick={onNext}
-      className="w-10 h-10 rounded-lg border border-light-on-primary-container/50 text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
-    >
-      <ChevronRight className="text-title-md" />
-    </button>
-  </div>
-);
+  );
+};
 
 const WelcomeScreen = () => {
   const navigate = useNavigate();
@@ -1126,7 +1228,7 @@ const WelcomeScreen = () => {
 
   useEffect(() => {
     if (premiumPaused) return;
-    const t = setInterval(() => setPremium((p) => (p + 1) % PREMIUM_FEATURES.length), 5000);
+    const t = setInterval(() => setPremium((p) => (p + 1) % PLANS.length), 5000);
     return () => clearInterval(t);
   }, [premiumPaused]);
 
@@ -1299,6 +1401,27 @@ const WelcomeScreen = () => {
       </header>
 
       <main id="top" className="flex-1">
+        <section className="relative bg-[#1a1a1a] py-12 lg:py-16 overflow-hidden">
+          <img
+            src={heroBandBg}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
+          />
+          <div className="relative z-10 max-w-5xl mx-auto px-page-margin text-center flex flex-col items-center">
+            <h1 data-hero-anim className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight text-balance">
+              Artificial Intelligence for
+              <br />
+              <span className="text-[#1aff8c]">Monitoring Hormonal,</span>
+              <br />
+              Endocrine &amp; Reproductive Health
+            </h1>
+            <p data-hero-anim className="font-body text-gray-300 leading-relaxed text-base sm:text-lg max-w-3xl mx-auto text-pretty">
+              The AIMHER Health is an AI-Driven Multi-Source Health Measurement (AI-MSHM) System Software-as-a-Medical-Device (SaaMD) Digital Health platform
+            </p>
+          </div>
+        </section>
+
         <section className="relative overflow-hidden bg-light-inverse-surface">
           <img src={heroImage} alt="Woman checking her daily hormonal and reproductive health metrics on her smartphone in a sunlit living room" data-parallax className="absolute inset-0 w-full h-full object-cover object-center" />
           <HeroThreeBackdrop />
@@ -1572,7 +1695,7 @@ const WelcomeScreen = () => {
           <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
               <div className="flex flex-col gap-gutter-sm max-w-2xl">
-                <span className="font-label text-label-md text-light-primary uppercase tracking-wider">Conditions AIMHER Health Monitors</span>
+                <span className="font-label text-label-md text-light-primary uppercase tracking-wider">Health Conditions monitored by AIMHER Health</span>
                 <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
                   Focused screening across hormonal and metabolic health
                 </h2>
@@ -1610,25 +1733,21 @@ const WelcomeScreen = () => {
                 const Icon = c.icon;
                 return (
                   <article
-                    key={c.category}
+                    key={`${c.category}-${c.title}`}
                     onClick={() => setActiveCond(idx)}
                     className="absolute top-0 left-1/2 w-72 overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-lg shadow-md flex flex-col cursor-pointer transition-all duration-[550ms] ease-[cubic-bezier(0.2,0,0,1)]"
                     style={{ ...style, transformStyle: "preserve-3d", backfaceVisibility: "hidden" }}
                   >
-                    <img src={c.img} alt={c.imgAlt} className="w-full h-36 object-cover object-top" />
+                    <img src={c.img} alt={c.title} className="w-full h-36 object-cover object-top" />
                     <div className="p-gutter-md flex flex-col gap-gutter-sm">
+                      <span className="w-fit px-2 py-0.5 rounded-full bg-light-secondary-container/70 text-light-on-secondary-container font-label text-label-sm">
+                        {CONDITION_CATEGORY_LABELS[c.category]}
+                      </span>
                       <header className="flex items-center gap-gutter-xs">
                         <Icon className="text-light-primary text-title-lg shrink-0" />
                         <h3 className="font-headline text-title-md text-light-on-surface">{c.title}</h3>
                       </header>
                       <p className="font-body text-body-sm text-light-on-surface-variant">{c.desc}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {c.tags.map((t) => (
-                          <span key={t} className="px-2 py-0.5 rounded-full bg-light-secondary-container/60 text-light-on-secondary-container font-label text-label-sm">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
                     </div>
                   </article>
                 );
@@ -1795,100 +1914,181 @@ const WelcomeScreen = () => {
 
         <section
           id="premium-features"
-          className="py-section bg-light-primary text-light-on-primary"
+          className="py-section bg-teal-900 text-white"
           onMouseEnter={() => setPremiumPaused(true)}
           onMouseLeave={() => setPremiumPaused(false)}
         >
-          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-sm">
-              <span className="font-label text-label-md text-light-on-primary-container">AIMHER Health Premium</span>
-              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary text-balance">
-                Premium subscription for advanced features
-              </h2>
-              <p className="font-body text-body-md text-light-on-primary-container text-pretty">
-                Additional features exclusive to Premium help you stay proactive about your hormonal and cardiometabolic health. These include:
-              </p>
-            </div>
+          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+              <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-sm">
+                <span className="font-label text-label-md text-teal-300 uppercase tracking-wider">AIMHER Health Plans</span>
+                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-white text-balance">
+                  Basic, Classic &amp; Premium plans for every stage
+                </h2>
+                <p className="font-body text-body-md text-teal-200 text-pretty">
+                  Choose the level of hormonal, metabolic, and clinical support that fits your needs—from daily check-ins and health tips to severity analysis and direct clinician consultations.
+                </p>
+                <div className="flex flex-wrap items-center gap-gutter-xs pt-2" role="tablist" aria-label="Select AIMHER Health plan">
+                  {PLANS.map((p, i) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={premium === i}
+                      onClick={() => setPremium(i)}
+                      className={`px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change ${
+                        premium === i
+                          ? "bg-white text-teal-900"
+                          : "bg-teal-800 border border-teal-700 text-teal-100 hover:bg-teal-700"
+                      }`}
+                    >
+                      {p.pill}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            <div data-reveal className="lg:col-span-4 flex justify-center">
-              <div className="w-64 bg-light-inverse-surface rounded-xl p-2 border-2 border-light-outline/40 shadow-lg">
-                <div className="bg-light-surface-container-lowest text-light-on-surface rounded-lg overflow-hidden flex flex-col min-h-[380px]">
-                  <div className="px-3 py-2.5 bg-light-surface border-b border-light-outline-variant/40 flex items-center justify-between">
-                    <span className="font-headline text-label-lg text-light-primary">AIMHER+</span>
-                    <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Premium</span>
-                  </div>
+              <div data-reveal className="lg:col-span-4 flex justify-center">
+                <div className="w-64 bg-teal-800 rounded-xl p-2 border-2 border-teal-700 shadow-lg">
+                  <div className="bg-light-surface-container-lowest text-light-on-surface rounded-lg overflow-hidden flex flex-col min-h-[380px]">
+                    <div className="px-3 py-2.5 bg-light-surface border-b border-light-outline-variant/40 flex items-center justify-between">
+                      <span className="font-headline text-label-lg text-light-primary">AIMHER+</span>
+                      <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                        {PLANS[premium].phoneBadge}
+                      </span>
+                    </div>
 
-                  {premium === 0 && (
-                    <div className="p-3 flex flex-col gap-2.5 flex-1">
-                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">Today’s Reminders</span>
-                      {([
-                        ["Metformin 500mg", "08:00 · With breakfast", true],
-                        ["Myo-Inositol", "12:30 · Afternoon", true],
-                        ["Vitamin D3", "20:00 · Upcoming", false],
-                      ] as const).map(([name, time, done]) => (
-                        <div key={name} className={`p-2.5 rounded-md bg-light-surface border flex items-center justify-between ${done ? "border-light-outline-variant/40" : "border-light-primary/40"}`}>
-                          <div>
-                            <p className="font-label text-label-md text-light-on-surface">{name}</p>
-                            <p className={`font-mono text-label-sm tabular-nums ${done ? "text-light-on-surface-variant" : "text-light-primary"}`}>{time}</p>
+                    <div key={premium} className="p-3 flex flex-col gap-2.5 flex-1">
+                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">{PLANS[premium].phoneTitle}</span>
+                      {PLANS[premium].phoneRows.map((row, i) => {
+                        if (row.kind === "cta") {
+                          const RowIcon = row.icon ?? Stethoscope;
+                          return (
+                            <div key={i} className="p-3 rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+                              <div className="flex items-center gap-2">
+                                <RowIcon className="text-light-primary text-title-lg" />
+                                <span className="font-headline text-label-lg text-light-on-surface">{row.label}</span>
+                              </div>
+                              <p className="font-body text-body-sm text-light-on-surface-variant">{row.body}</p>
+                              <span className="inline-flex items-center justify-center py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+                                {row.cta}
+                              </span>
+                            </div>
+                          );
+                        }
+                        if (row.kind === "card" && row.title) {
+                          return (
+                            <div key={i} className="p-2.5 rounded-md bg-light-secondary-container/60 flex flex-col gap-0.5">
+                              <span className="font-label text-label-sm text-light-on-secondary-container">{row.label}</span>
+                              <p className="font-headline text-title-md text-light-primary">{row.title}</p>
+                            </div>
+                          );
+                        }
+                        if (row.kind === "card") {
+                          return (
+                            <div key={i} className="mt-auto p-2.5 rounded-md bg-light-secondary-container/50 flex items-center justify-between">
+                              <span className="font-label text-label-sm text-light-on-secondary-container">{row.label}</span>
+                              <span className="font-label text-label-sm text-light-primary">{row.sub}</span>
+                            </div>
+                          );
+                        }
+                        const RowIcon = row.icon ?? Sun;
+                        return (
+                          <div
+                            key={i}
+                            className={`p-2.5 rounded-md flex items-center justify-between ${
+                              row.accent
+                                ? "bg-light-secondary-container/60"
+                                : "bg-light-surface border border-light-outline-variant/40"
+                            }`}
+                          >
+                            <div>
+                              <p className="font-label text-label-md text-light-on-surface">{row.label}</p>
+                              <p className={`font-mono text-label-sm tabular-nums ${row.accent ? "text-light-primary" : "text-light-on-surface-variant"}`}>{row.sub}</p>
+                            </div>
+                            <RowIcon className="text-light-primary text-title-lg" />
                           </div>
-                          {done ? <CheckCircle2 className="text-light-primary text-title-lg" /> : <Clock className="text-light-on-surface-variant text-title-lg" />}
-                        </div>
-                      ))}
-                      <div className="mt-auto p-2.5 rounded-md bg-light-secondary-container/50 flex items-center justify-between">
-                        <span className="font-label text-label-sm text-light-on-secondary-container">Weekly Adherence</span>
-                        <span className="font-mono text-label-sm text-light-primary tabular-nums">96%</span>
-                      </div>
+                        );
+                      })}
                     </div>
-                  )}
-
-                  {premium === 1 && (
-                    <div className="p-3 flex flex-col gap-2.5 flex-1">
-                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">90-Day Deep Insights</span>
-                      <div className="p-3 rounded-md bg-light-secondary-container/60 flex flex-col gap-1">
-                        <span className="font-label text-label-sm text-light-on-secondary-container">Luteal HRV Pattern</span>
-                        <p className="font-headline text-title-md text-light-primary">Improved +12% vs. Q1</p>
-                      </div>
-                      <div className="p-2.5 rounded-md bg-light-surface border border-light-outline-variant/40 flex flex-col gap-1">
-                        <span className="font-label text-label-sm text-light-on-surface-variant">Metabolic Stability</span>
-                        <p className="font-body text-body-sm text-light-on-surface">Resting HR &amp; sleep recovery aligned across 3 consecutive cycles.</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {premium === 2 && (
-                    <div className="p-3 flex flex-col gap-2.5 flex-1">
-                      <span className="font-label text-label-sm text-light-on-surface-variant uppercase">Scheduled Care Team Sync</span>
-                      <div className="p-3 rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-2">
-                        <div className="flex items-center gap-2">
-                          <Send className="text-light-primary text-title-lg" />
-                          <span className="font-headline text-label-lg text-light-on-surface">Auto-Send Report</span>
-                        </div>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          Monthly consolidated PDF &amp; FHIR summary sent to Dr. A. Okafor (OB/GYN).
-                        </p>
-                        <span className="inline-flex items-center justify-center py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Active · 1st of Month</span>
-                      </div>
-                    </div>
-                  )}
+                  </div>
                 </div>
+              </div>
+
+              <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-lg">
+                <div className="bg-teal-800 border border-teal-700 rounded-tl-sm rounded-bl-sm rounded-tr-xl rounded-br-xl overflow-hidden min-h-60">
+                  <div
+                    className="flex transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)]"
+                    style={{ transform: `translateX(-${premium * 100}%)` }}
+                  >
+                    {PLANS.map((p) => (
+                      <div key={p.key} className="w-full shrink-0 p-gutter-xl flex flex-col justify-center gap-gutter-sm min-h-60">
+                        <span
+                          className={`w-fit px-2.5 py-0.5 rounded-full font-label text-label-sm ${
+                            p.popular
+                              ? "inline-flex items-center gap-1 bg-white text-teal-900"
+                              : "bg-teal-900 border border-teal-700 text-teal-300"
+                          }`}
+                        >
+                          {p.popular && <Sparkles className="text-body-sm" aria-hidden="true" />}
+                          {p.cardBadge}
+                        </span>
+                        <h3 className="font-headline text-title-lg text-white">{p.cardTitle}</h3>
+                        <ul className="flex flex-col gap-1.5 pt-1 font-body text-body-sm text-teal-100">
+                          {p.cardFeatures.map((f) => (
+                            <li key={f} className="flex items-center gap-2">
+                              <Check className="text-teal-300 text-title-md shrink-0" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() => navigate("/subscription/upgrade")}
+                          className="mt-2 w-fit inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-teal-900 font-label text-label-md hover:bg-teal-100 transition-colors duration-state-change ease-state-change"
+                        >
+                          {p.cta}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <CarouselControls
+                  count={PLANS.length}
+                  active={premium}
+                  onPrev={() => setPremium((p) => (p - 1 + PLANS.length) % PLANS.length)}
+                  onNext={() => setPremium((p) => (p + 1) % PLANS.length)}
+                  onDot={setPremium}
+                  ariaLabel="Plan carousel controls"
+                  tone="teal"
+                />
               </div>
             </div>
 
-            <div data-reveal className="lg:col-span-4 flex flex-col gap-gutter-lg">
-              <div className="bg-light-primary-container text-light-on-primary rounded-tl-sm rounded-bl-sm rounded-tr-xl rounded-br-xl p-gutter-xl min-h-48 flex flex-col justify-center">
-                <div key={premium} className="flex flex-col gap-gutter-sm">
-                  <h3 className="font-headline text-title-lg text-light-on-primary">{PREMIUM_FEATURES[premium].title}</h3>
-                  <p className="font-body text-body-md text-light-on-primary-container text-pretty">{PREMIUM_FEATURES[premium].body}</p>
-                </div>
-              </div>
-              <CarouselControls
-                count={PREMIUM_FEATURES.length}
-                active={premium}
-                onPrev={() => setPremium((p) => (p - 1 + PREMIUM_FEATURES.length) % PREMIUM_FEATURES.length)}
-                onNext={() => setPremium((p) => (p + 1) % PREMIUM_FEATURES.length)}
-                onDot={setPremium}
-                ariaLabel="Premium feature carousel controls"
-              />
+            <div data-reveal-group className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              {PLANS.map((p, i) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  data-reveal-item
+                  onClick={() => setPremium(i)}
+                  className={`text-left p-gutter-lg rounded-xl hover:bg-teal-800 transition-colors duration-state-change ease-state-change flex flex-col gap-2 ${
+                    premium === i
+                      ? "bg-teal-800/80 border-2 border-white/80"
+                      : "bg-teal-800/50 border border-teal-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-headline text-title-md text-white">{p.pill}</span>
+                    {p.popular && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white font-label text-label-sm text-teal-900">
+                        <Sparkles className="text-body-sm" aria-hidden="true" /> Popular
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-body text-body-sm text-teal-200 text-pretty">{p.summary}</p>
+                </button>
+              ))}
             </div>
           </div>
         </section>
