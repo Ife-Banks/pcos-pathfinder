@@ -67,7 +67,7 @@ const normalizeEmergencyResponse = (body: unknown): EmergencyHospitalsResponse =
   const picks = (Array.isArray(raw) ? raw : []) as EmergencyPick[];
 
   return {
-    hospital_ids: picks.map((pick) => pick.hospital_id ?? pick.hospital?.id ?? pick.hospital),
+    hospital_ids: picks.map((pick) => pick.hospital_id ?? pick.hospital?.id ?? pick.id),
     picks,
   };
 };

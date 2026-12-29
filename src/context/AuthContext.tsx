@@ -167,6 +167,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       onboarding_step: user.onboarding_step,
       gender: user.gender || null,
       center_info: user.center_info,
+      state_id: user.state_id ?? null,
+      state_name: user.state_name ?? null,
+      lga_id: user.lga_id ?? null,
+      lga_name: user.lga_name ?? null,
       date_joined: user.date_joined,
       accessToken: data.data.access
     });

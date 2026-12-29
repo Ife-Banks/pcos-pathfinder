@@ -41,7 +41,7 @@ const Step4aMentalHealth = () => {
 
     setIsLoading(true);
     try {
-      await onboardingAPI.saveStep4({
+      await onboardingAPI.saveStep4Wellness({
         stress_level: form.stress_level,
         mood_swings: form.mood_swings,
         sleep_quality: form.sleep_quality,

@@ -60,7 +60,7 @@ const CREATABLE_TIERS: Record<string, string[]> = {
   facility_admin: [],
 };
 
-const TIER_OPTIONS: Record<string, { value: string; label: string }[]> = {
+const TIER_OPTIONS: Record<string, { value: string; label: string }> = {
   fmc: { value: 'fmc', label: 'Federal Medical Centre (FMC)' },
   fth: { value: 'fth', label: 'Federal Teaching Hospital (FTH)' },
   hmo: { value: 'hmo', label: 'Health Maintenance Organization (HMO)' },

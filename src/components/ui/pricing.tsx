@@ -102,10 +102,10 @@ export function Pricing({
 
             <div className="mt-4 flex items-end gap-1">
               <span className="text-4xl font-bold tracking-tight text-foreground">
+                NGN{' '}
                 <NumberFlow
                   value={isMonthly ? Number(plan.price) : Number(plan.yearlyPrice)}
                   format={{ style: 'decimal', minimumFractionDigits: 0 }}
-                  formatter={(value) => `NGN ${value.toLocaleString()}`}
                   transformTiming={{ duration: 400, easing: 'ease-out' }}
                   willChange
                 />

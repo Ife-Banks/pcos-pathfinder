@@ -73,7 +73,7 @@ const GovAdminLayout = () => {
     );
   };
 
-  const u = user as Record<string, unknown> | null;
+  const u = user as unknown as Record<string, unknown> | null;
   const lgaName = (u?.lga_name as string) || (u?.lga as string) || '';
   const stateName = (u?.state_name as string) || (u?.state as string) || '';
 

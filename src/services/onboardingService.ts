@@ -46,6 +46,8 @@ export const onboardingAPI = {
   saveStep2: async (payload: {
     height_cm: number;
     weight_kg: number;
+    height_unit?: string;
+    weight_unit?: string;
   }) => {
     const res = await apiClient.patch(`${BASE}/step/2/`, payload);
     const body = res.data;
@@ -58,6 +60,7 @@ export const onboardingAPI = {
   // Do NOT pre-select Yes or No — user must explicitly choose
   saveStep3: async (payload: {
     has_skin_changes: boolean;
+    has_hair_loss?: boolean | null;
     acanthosis_nigricans?: string;
     skin_tags?: string;
     scalp_hair_thinning?: string;
@@ -77,6 +80,18 @@ export const onboardingAPI = {
     cycle_regularity: string;
     bleeding_intensity?: string;
     last_period_date?: string;
+  }) => {
+    const res = await apiClient.patch(`${BASE}/step/4/`, payload);
+    const body = res.data;
+    ensureSuccess(body);
+    return body;
+  },
+
+  // PATCH /api/v1/onboarding/step/4/ — wellness variant used by the "a" flow
+  saveStep4Wellness: async (payload: {
+    stress_level: string;
+    mood_swings: string;
+    sleep_quality: string;
   }) => {
     const res = await apiClient.patch(`${BASE}/step/4/`, payload);
     const body = res.data;

@@ -385,7 +385,7 @@ const CycleHistory = () => {
                         </div>
                         <div>
                           <span className="text-gray-500">Total Menses Score:</span>
-                          <span className="ml-2 text-gray-900 font-medium">{cycle.totalMensesScore}</span>
+                          <span className="ml-2 text-gray-900 font-medium">{cycle.total_menses_score}</span>
                         </div>
                         <div>
                           <span className="text-gray-500">Avg. Cycle Length:</span>

@@ -34,7 +34,18 @@ export type WSMessage =
   | { type: 'unread_count';     count: number }
   | { type: 'new_notification'; notification: AppNotification }
   | { type: 'marked_read';      notification_id: string }
-  | { type: 'all_marked_read';  count: number };
+  | { type: 'all_marked_read';  count: number }
+  | {
+      type: 'prediction_update';
+      data: {
+        prediction_id?: string;
+        risk_score?: number;
+        risk_tier?: string;
+        data_completeness_pct?: number;
+        computed_at?: string;
+        [key: string]: unknown;
+      };
+    };
 
 // WebSocket actions sent BY client
 export type WSClientAction =

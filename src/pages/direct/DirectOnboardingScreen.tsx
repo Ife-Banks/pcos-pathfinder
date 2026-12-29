@@ -15,9 +15,9 @@ interface DirectOnboardingStep7Props {
 }
 
 const DirectOnboardingScreen = () => {
-  const { params } = useParams<{ step?: string }>();
+  const params = useParams<{ step?: string }>();
   const navigate = useNavigate();
-  const { user, accessToken, refreshUser, refreshProfile } = useAuth();
+  const { user, accessToken, refreshUser } = useAuth();
   const [step, setStep] = useState<number>(params?.step ? parseInt(params.step, 10) : 1);
   const [form, setForm] = useState<Record<string, any>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -42,7 +42,7 @@ const DirectOnboardingScreen = () => {
       }
     };
     loadProfile();
-  }, [refreshProfile]);
+  }, [refreshUser]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -81,7 +81,7 @@ const DirectOnboardingScreen = () => {
       await onboardingAPI.saveStep7HealthCentre(payload);
 
       // Refresh profile and user
-      await Promise.all([refreshProfile(), refreshUser()]);
+      await refreshUser();
 
       // Navigate to next step or complete
       const nextStep = step < 7 ? step + 1 : null;

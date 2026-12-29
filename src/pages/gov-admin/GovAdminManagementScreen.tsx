@@ -306,7 +306,7 @@ function CreateAdminTab({
   onCancel: () => void;
 }) {
   const { user } = useAuth();
-  const u = user as Record<string, unknown> | null;
+  const u = user as unknown as Record<string, unknown> | null;
   const userStateId = (u?.state_id as string) || null;
   const userLgaId = (u?.lga_id as string) || null;
 
@@ -409,7 +409,11 @@ function CreateAdminTab({
         if (respData.detail) {
           setError(respData.detail as string);
         } else if (respData.errors) {
-          setErrors(respData.errors as Record<string, string>);
+          const mapped: Record<string, string> = {};
+          Object.entries(respData.errors).forEach(([key, value]) => {
+            mapped[key] = Array.isArray(value) ? String(value[0]) : String(value);
+          });
+          setErrors(mapped);
         } else {
           const mapped: Record<string, string> = {};
           Object.entries(respData).forEach(([key, value]) => {

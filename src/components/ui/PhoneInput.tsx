@@ -6,12 +6,13 @@ import {
   getCountryCallingCode,
   AsYouType,
 } from 'libphonenumber-js';
+import type { CountryCode } from 'libphonenumber-js';
 import { ChevronDown, Search } from 'lucide-react';
 
 interface Country {
   name: string;
   code: string;
-  iso: string;
+  iso: CountryCode;
   maxDigits: number;
 }
 
@@ -19,7 +20,7 @@ const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 const ALL_COUNTRIES: Country[] = getCountries()
   .map((iso) => {
-    let name = iso;
+    let name: string = iso;
     try {
       name = regionNames.of(iso) ?? iso;
     } catch {

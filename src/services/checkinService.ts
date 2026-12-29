@@ -14,8 +14,8 @@ export interface CheckinTodayResponse {
   message: string;
   data: {
     date: string;
-    morning_status: 'complete' | 'pending' | 'in_progress';
-    evening_status: 'complete' | 'pending' | 'in_progress';
+    morning_status: 'complete' | 'partial' | 'in_progress' | 'pending' | 'missed';
+    evening_status: 'complete' | 'partial' | 'in_progress' | 'pending' | 'missed';
     morning_session_id: string | null;
     evening_session_id: string | null;
     completeness_pct: number;

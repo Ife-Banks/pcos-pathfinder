@@ -36,6 +36,7 @@ export interface OnboardingProfile {
   hip_cm:                 number | null;
   acanthosis_nigricans:   string;
   has_skin_changes:       boolean | null;
+  has_hair_loss:          boolean | null;
   skin_tags:              string;
   scalp_hair_thinning:    string;
   cycle_length_days:      number | null;
@@ -45,6 +46,9 @@ export interface OnboardingProfile {
   bleeding_intensity:     string;
   night_sweats:           string;
   fatigue_level:          string;
+  stress_level:           string;
+  mood_swings:            string;
+  sleep_quality:          string;
   family_history:         string[];
   high_blood_pressure:    string;
   selected_wearable:      WearableDevice | '';

@@ -293,7 +293,7 @@ const RegisterPatientScreen: React.FC<RegisterPatientScreenProps> = ({
               </Label>
               <PhoneInput
                 value={formData.phone}
-                onChange={(value) => handleChange('phone')(value)}
+                onChange={(value) => setFormData((prev) => ({ ...prev, phone: value }))}
                 disabled={loading}
               />
             </div>

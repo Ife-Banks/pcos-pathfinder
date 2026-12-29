@@ -2,6 +2,7 @@ import axios from 'axios';
 import apiClient from '@/services/apiClient';
 import { rppgService } from '@/services/rppgService';
 import { rppgV8Service } from '@/services/rppgV8Service';
+import { menstrualService } from '@/services/menstrualService';
 
 const ensureSuccess = (body: any) => {
   const isSuccess = body?.success === true || body?.status === 'success' || body?.status === 200 || body?.status === 201;
@@ -437,7 +438,7 @@ export const dashboardService = {
       const v8 = v8Result.status === 'fulfilled'
         ? v8Result.value.data?.sessions ?? []
         : [];
-      const sessions = [...legacy, ...v8] as Array<Record<string, unknown>>;
+      const sessions = [...legacy, ...v8] as unknown as Array<Record<string, unknown>>;
       sessions.sort((a, b) => {
         const aTimestamp = a.capturedAt ?? a.captured_at ?? a.createdAt ?? a.created_at;
         const bTimestamp = b.capturedAt ?? b.captured_at ?? b.createdAt ?? b.created_at;

@@ -138,7 +138,7 @@ export const useDashboardData = () => {
   // Removed menstrualHistoryQuery - not used on dashboard, saves 7.8KB request
 
   // Get session ID for morning check-in
-  const morningSessionId = checkinTodayQuery.data?.morning_session_id || null;
+  const morningSessionId = checkinTodayQuery.data?.data?.morning_session_id || null;
   const morningCheckinQuery = useMorningCheckin(morningSessionId);
 
   const invalidateDashboard = () => {

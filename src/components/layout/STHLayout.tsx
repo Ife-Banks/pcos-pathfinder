@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 interface STHLayoutProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const STHLayout = ({ children }: STHLayoutProps) => {

@@ -14,18 +14,26 @@ const ChangePasswordScreen = () => {
   const { user, logout } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showOldPassword, setShowOldPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   
   const [form, setForm] = useState({
+    old_password: "",
     new_password: "",
     confirm_password: "",
   });
+  const needsOldPassword = !user?.must_change_password;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (needsOldPassword && !form.old_password) {
+      setError("Current password is required");
+      return;
+    }
 
     if (!form.new_password) {
       setError("New password is required");
@@ -45,6 +53,7 @@ const ChangePasswordScreen = () => {
     try {
       setIsLoading(true);
       await authAPI.changePassword({
+        old_password: form.old_password,
         new_password: form.new_password,
         confirm_password: form.confirm_password,
       });
@@ -118,6 +127,29 @@ const ChangePasswordScreen = () => {
                   <Alert variant="destructive">
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
+                )}
+
+                {needsOldPassword && (
+                  <div>
+                    <Label htmlFor="old_password">Current Password</Label>
+                    <div className="relative mt-1">
+                      <Input
+                        id="old_password"
+                        type={showOldPassword ? "text" : "password"}
+                        value={form.old_password}
+                        onChange={(e) => setForm({ ...form, old_password: e.target.value })}
+                        placeholder="Enter current password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowOldPassword(!showOldPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                      >
+                        {showOldPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 <div>

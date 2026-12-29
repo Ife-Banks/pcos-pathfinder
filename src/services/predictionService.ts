@@ -204,7 +204,7 @@ export const predictionService = {
     return res.data;
   },
 
-  escalateMenstrual: async (predictions: Record<string, DiseasePrediction>, criterionFlags?: any) => {
+  escalateMenstrual: async (predictions: object, criterionFlags?: any) => {
     const res = await apiClient.post('/predictions/escalate/menstrual/', { 
       predictions,
       criterion_flags: criterionFlags || {}
@@ -212,7 +212,7 @@ export const predictionService = {
     return res.data;
   },
 
-  escalateRppg: async (predictions: Record<string, DiseasePrediction>) => {
+  escalateRppg: async (predictions: object) => {
     const res = await apiClient.post('/predictions/escalate/rppg/', { predictions });
     return res.data;
   },

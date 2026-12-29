@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 interface STTHLayoutProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const STTHLayout = ({ children }: STTHLayoutProps) => {

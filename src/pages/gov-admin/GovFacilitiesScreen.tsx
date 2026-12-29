@@ -36,7 +36,7 @@ const GovFacilitiesScreen = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
 
-  const u = user as Record<string, unknown> | null;
+  const u = user as unknown as Record<string, unknown> | null;
   const userRole = (u?.role as string) || '';
   const lgaName = (u?.lga_name as string) || (u?.lga as string) || '';
   const stateName = (u?.state_name as string) || (u?.state as string) || '';

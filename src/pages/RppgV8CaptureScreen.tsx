@@ -89,7 +89,7 @@ const RppgV8CaptureScreen = () => {
       await rppgV8Service.logSession(metrics);
 
       try {
-        const predictions = await rppgV8Service.predictAll(metrics);
+        const predictions = await rppgV8Service.predictAll();
         setSessionData(prev => prev ? { ...prev, predictions } : prev);
       } catch (predErr: any) {
         console.warn('Prediction failed (session still saved):', predErr);

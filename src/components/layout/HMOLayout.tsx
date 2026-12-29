@@ -10,7 +10,8 @@ import {
   Shield,
   CreditCard,
   FileText,
-  Activity
+  Activity,
+  UserPlus
 } from 'lucide-react';
 
 

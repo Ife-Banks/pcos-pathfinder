@@ -68,7 +68,7 @@ const FMCLoginScreen = () => {
       const responseData = response?.data || response;
       
       if (responseData.access && responseData.refresh) {
-        const userData = responseData.user || { email: formData.email, role: 'fhc_staff' };
+        const userData = responseData.user || { email: formData.identifier, role: 'fhc_staff' };
         await loginWithTokens(userData, responseData.access, responseData.refresh);
         navigate('/fmc/dashboard');
       } else {

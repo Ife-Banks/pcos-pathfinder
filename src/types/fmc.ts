@@ -13,6 +13,7 @@ export interface PatientCase {
   id: string;
   patient: { id: string; full_name: string; email: string };
   fhc: string;
+  hcc: { id: string; name: string } | null;
   clinician: ClinicianSummary | null;
   condition: CaseCondition;
   condition_label: string;

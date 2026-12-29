@@ -20,7 +20,7 @@ interface PHC {
   id: string;
   name: string;
   code: string;
-  address: string;
+  address?: string;
   state: string;
   lga: string;
   phone?: string;

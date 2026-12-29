@@ -93,7 +93,12 @@ const PHCAdviceInterventionScreen = () => {
       setError(null);
       setSuccess(null);
       
-      await phcAPI.sendAdvice(adviceForm);
+      await phcAPI.sendAdvice({
+        queue_record_id: adviceForm.patient_id,
+        condition: adviceForm.condition,
+        message: adviceForm.message,
+        followup_date: adviceForm.followup_date || null,
+      });
       
       setSuccess('Advice sent successfully!');
       setAdviceForm({

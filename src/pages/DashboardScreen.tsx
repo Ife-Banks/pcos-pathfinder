@@ -22,7 +22,7 @@ import { getHrvLabel, getFatigueLabel, getRiskSeverityLabel } from "@/utils/dash
 import { useDashboardData } from "@/hooks/useDashboardQueries";
 import logo from "@/assets/logo.png";
 import { AnimatePresence } from "framer-motion";
-import { expandAbbreviation, getUnifiedSeverityColor, getUnifiedSeverityBg, getDiseaseBorderColor, getDiseaseIcon } from "@/utils/diseaseDisplay";
+import { expandAbbreviation } from "@/utils/diseaseDisplay";
 
 const TrialBanner = () => {
   const { subscription } = useAuth();

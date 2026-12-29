@@ -25,9 +25,9 @@ export interface RegisterPatientResponse {
 export const registerAPI = {
   // Register patient at any facility
   registerPatient: async (
-    facility: string, 
+    facility: string,
     data: RegisterPatientData
-  ): Promise<{ data: RegisterPatientResponse }> => {
+  ): Promise<{ data: any }> => {
     const res = await apiClient.post(`/centers/${facility}/walk-in/`, data);
     return res.data;
   },

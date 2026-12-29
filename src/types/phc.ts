@@ -103,3 +103,12 @@ export interface PHCStaff {
   employee_id: string | null;
   is_active: boolean;
 }
+
+export interface AdviceTemplate {
+  id: string;
+  title: string;
+  condition: string;
+  message: string;
+  is_active: boolean;
+  created_at?: string;
+}

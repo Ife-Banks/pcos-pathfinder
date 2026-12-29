@@ -165,6 +165,27 @@ export const phcAPI = {
     return res.data;
   },
 
+  // Advice templates — backend endpoints pending; calls degrade gracefully
+  getAdviceTemplates: async () => {
+    const res = await apiClient.get('/centers/phc/advice/templates/');
+    return res.data;
+  },
+
+  createAdviceTemplate: async (template: {
+    title: string;
+    condition: string;
+    message: string;
+    is_active?: boolean;
+  }) => {
+    const res = await apiClient.post('/centers/phc/advice/templates/', template);
+    return res.data;
+  },
+
+  deleteAdviceTemplate: async (templateId: string) => {
+    const res = await apiClient.delete(`/centers/phc/advice/templates/${templateId}/`);
+    return res.data;
+  },
+
   // PHC7 - Analytics
   getAnalytics: async (range: string = '30d', startDate?: string, endDate?: string) => {
     const params = new URLSearchParams({ range });

@@ -11,7 +11,7 @@ import { onboardingAPI } from '@/services/onboardingService';
 const DirectOnboardingStep7 = () => {
   const { step } = useParams<{ step: string }>();
   const navigate = useNavigate();
-  const { user, accessToken, refreshUser, refreshProfile } = useAuth();
+  const { user, accessToken, refreshUser } = useAuth();
   const [form, setForm] = useState<{ state: string; lga: string; registered_hcc: string }>({
     state: '',
     lga: '',
@@ -39,7 +39,7 @@ const DirectOnboardingStep7 = () => {
       }
     };
     loadProfile();
-  }, [refreshProfile]);
+  }, [refreshUser]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -74,7 +74,7 @@ const DirectOnboardingStep7 = () => {
       await onboardingAPI.saveStep7HealthCentre(payload);
 
       // Refresh profile and user
-      await Promise.all([refreshProfile(), refreshUser()]);
+      await refreshUser();
 
       // Navigate to complete
       navigate('/onboarding/complete');
@@ -172,7 +172,7 @@ const DirectOnboardingStep7 = () => {
             <Label htmlFor="registered_hcc">Registered Health Centre</Label>
             <Input
               id="registered_hcc"
-              placeholdere="e.g. General Hospital, Lagos"
+              placeholder="e.g. General Hospital, Lagos"
               value={form.registered_hcc}
               onChange={(e) => setForm({ ...form, registered_hcc: e.target.value })}
             />
