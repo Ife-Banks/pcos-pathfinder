@@ -25,7 +25,6 @@ import {
   Thermometer,
   Weight,
   Ruler,
-  Download,
   Edit,
   Plus,
   Eye,
@@ -67,6 +66,7 @@ const ClinicianPatientDetailScreen = () => {
       const c = response.data;
       setPatient({
         id: c.id,
+        patient_user_id: c.patient?.id,
         full_name: c.patient?.full_name || 'Unknown',
         name: c.patient?.full_name || 'Unknown',
         email: c.patient?.email || '',
@@ -180,11 +180,10 @@ const ClinicianPatientDetailScreen = () => {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" className="flex items-center gap-2">
-                <Download className="h-4 w-4" />
-                Export
-              </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2">
+              <Button
+                className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2"
+                onClick={() => navigate('/clinician/communication')}
+              >
                 <MessageSquare className="h-4 w-4" />
                 Message Patient
               </Button>
@@ -455,7 +454,7 @@ const ClinicianPatientDetailScreen = () => {
                     <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No Treatment Plans</h3>
                     <p className="text-gray-600 mb-4">Create a treatment plan to get started</p>
-                    <Button className="bg-blue-600 hover:bg-blue-700">
+                    <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => navigate('/clinician/treatment-plans')}>
                       <Plus className="h-4 w-4 mr-2" />
                       Create Treatment Plan
                     </Button>
@@ -469,7 +468,10 @@ const ClinicianPatientDetailScreen = () => {
           <TabsContent value="prescriptions" className="space-y-4">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold">Prescriptions</h3>
-              <Button className="bg-blue-600 hover:bg-blue-700">
+              <Button
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={() => navigate(`/clinician/prescriptions/patient/${patient.patient_user_id}`)}
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 New Prescription
               </Button>
@@ -497,11 +499,15 @@ const ClinicianPatientDetailScreen = () => {
                       </div>
                     </div>
                     <div className="mt-4 flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1" onClick={() => navigate(`/clinician/prescriptions`)}>
+                      <Button variant="outline" size="sm" className="flex-1" onClick={() => navigate(`/clinician/prescriptions/patient/${patient.patient_user_id}`)}>
                         <Eye className="h-4 w-4 mr-2" />
                         View
                       </Button>
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/clinician/prescriptions/patient/${patient.patient_user_id}`)}
+                      >
                         <Edit className="h-4 w-4" />
                       </Button>
                     </div>
@@ -514,7 +520,10 @@ const ClinicianPatientDetailScreen = () => {
                     <Pill className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No Prescriptions</h3>
                     <p className="text-gray-600 mb-4">Create a prescription to get started</p>
-                    <Button className="bg-blue-600 hover:bg-blue-700">
+                    <Button
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={() => navigate(`/clinician/prescriptions/patient/${patient.patient_user_id}`)}
+                    >
                       <Plus className="h-4 w-4 mr-2" />
                       Create Prescription
                     </Button>

@@ -43,12 +43,9 @@ const ClinicianTreatmentPlansScreen = () => {
     patient_id: '',
     title: '',
     description: '',
-    duration: '',
-    start_date: '',
+    follow_up_days: '',
     medications: '',
     lifestyle_recommendations: '',
-    follow_up_schedule: '',
-    goals: '',
   });
 
   const fetchTreatmentPlans = async () => {
@@ -98,9 +95,9 @@ const ClinicianTreatmentPlansScreen = () => {
         case: formData.patient_id,           // backend requires "case", not "patient_id"
         title: formData.title,
         description: formData.description,
-        follow_up_days: formData.duration ? parseInt(formData.duration) : undefined,
-        medications: formData.medications || undefined,
-        lifestyle: formData.lifestyle_recommendations || undefined,
+        follow_up_days: formData.follow_up_days ? parseInt(formData.follow_up_days) : undefined,
+        medications: formData.medications ? [formData.medications] : undefined,
+        lifestyle: formData.lifestyle_recommendations ? [formData.lifestyle_recommendations] : undefined,
       };
       
       await clinicianAPI.createTreatmentPlan(planData);
@@ -109,12 +106,9 @@ const ClinicianTreatmentPlansScreen = () => {
         patient_id: '',
         title: '',
         description: '',
-        duration: '',
-        start_date: '',
+        follow_up_days: '',
         medications: '',
         lifestyle_recommendations: '',
-        follow_up_schedule: '',
-        goals: '',
       });
       fetchTreatmentPlans();
       
@@ -229,13 +223,14 @@ const ClinicianTreatmentPlansScreen = () => {
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="duration">Duration (weeks)</Label>
+                      <Label htmlFor="follow_up_days">Follow-up (days)</Label>
                       <Input
-                        id="duration"
+                        id="follow_up_days"
                         type="number"
-                        value={formData.duration}
-                        onChange={(e) => setFormData(prev => ({ ...prev, duration: e.target.value }))}
-                        placeholder="12"
+                        min="1"
+                        value={formData.follow_up_days}
+                        onChange={(e) => setFormData(prev => ({ ...prev, follow_up_days: e.target.value }))}
+                        placeholder="30"
                       />
                     </div>
                   </div>
@@ -262,16 +257,6 @@ const ClinicianTreatmentPlansScreen = () => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="start_date">Start Date</Label>
-                    <Input
-                      id="start_date"
-                      type="date"
-                      value={formData.start_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
-                    />
-                  </div>
-                  
-                  <div>
                     <Label htmlFor="medications">Medications</Label>
                     <Textarea
                       id="medications"
@@ -289,28 +274,6 @@ const ClinicianTreatmentPlansScreen = () => {
                       value={formData.lifestyle_recommendations}
                       onChange={(e) => setFormData(prev => ({ ...prev, lifestyle_recommendations: e.target.value }))}
                       placeholder="Diet, exercise, and other lifestyle changes..."
-                      rows={2}
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="follow_up">Follow-up Schedule</Label>
-                    <Textarea
-                      id="follow_up"
-                      value={formData.follow_up_schedule}
-                      onChange={(e) => setFormData(prev => ({ ...prev, follow_up_schedule: e.target.value }))}
-                      placeholder="Follow-up appointment schedule..."
-                      rows={2}
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="goals">Treatment Goals</Label>
-                    <Textarea
-                      id="goals"
-                      value={formData.goals}
-                      onChange={(e) => setFormData(prev => ({ ...prev, goals: e.target.value }))}
-                      placeholder="Specific goals and expected outcomes..."
                       rows={2}
                     />
                   </div>
@@ -441,8 +404,8 @@ const ClinicianTreatmentPlansScreen = () => {
                     {/* Plan Details */}
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Duration:</span>
-                        <span className="font-medium">{plan.duration} weeks</span>
+                        <span className="text-gray-600">Follow-up:</span>
+                        <span className="font-medium">{plan.follow_up_days ?? plan.duration ?? 'N/A'} days</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Start Date:</span>

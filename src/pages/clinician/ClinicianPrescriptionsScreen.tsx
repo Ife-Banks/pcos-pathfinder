@@ -100,7 +100,7 @@ const ClinicianPrescriptionsScreen = () => {
             </div>
             <Button
               className="bg-blue-600 hover:bg-blue-700"
-              onClick={() => alert('Select a patient below to add a prescription.')}
+              onClick={() => navigate('/clinician/dashboard')}
             >
               <Plus className="h-4 w-4 mr-2" />
               New Prescription
@@ -168,7 +168,7 @@ const ClinicianPrescriptionsScreen = () => {
               <p className="text-sm text-gray-500 mb-4">Create a prescription to get started.</p>
               <Button
                 className="bg-blue-600 hover:bg-blue-700"
-                onClick={() => navigate('/clinician/patients')}
+                onClick={() => navigate('/clinician/dashboard')}
               >
                 <Plus className="h-4 w-4 mr-2" /> Go to Patients
               </Button>

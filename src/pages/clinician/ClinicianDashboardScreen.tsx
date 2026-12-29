@@ -19,10 +19,12 @@ import {
   Activity
 } from "lucide-react";
 import { clinicianAPI } from "@/services/clinicianService";
+import { useAuth } from "@/context/AuthContext";
 import { PatientSummary, ClinicianAnalytics } from "@/types/clinician";
 
 const ClinicianDashboardScreen = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [patients, setPatients] = useState<PatientSummary[]>([]);
   const [analytics, setAnalytics] = useState<ClinicianAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,16 +54,7 @@ const ClinicianDashboardScreen = () => {
       setLoading(true);
       setError(null);
       
-      const filters: any = {};
-      if (activeFilter !== 'all') {
-        if (activeFilter === 'critical' || activeFilter === 'high') {
-          filters.tier = activeFilter;
-        } else if (activeFilter === 'awaiting_plan') {
-          filters.status = 'awaiting_plan';
-        }
-      }
-      
-      const response = await clinicianAPI.getMyCases(filters);
+      const response = await clinicianAPI.getMyCases();
       const mapped = (response.data || []).map((c: any) => ({
         id: c.id,
         name: c.patient?.full_name || 'Unknown',
@@ -78,11 +71,24 @@ const ClinicianDashboardScreen = () => {
         treatment_plan_status: c.status === 'assigned' ? 'not_started' : 'active',
         next_followup: null,
         is_new_assignment: !c.assigned_at,
+        _severity: c.severity,
       }));
-      setPatients(mapped);
+
+      // Client-side filtering — backend only supports status/condition params
+      const filtered = mapped.filter((p: any) => {
+        switch (activeFilter) {
+          case 'critical': return p.tier === 'critical';
+          case 'high': return p.tier === 'high';
+          case 'awaiting_plan': return p.treatment_plan_status === 'not_started';
+          case 'plan_active': return p.treatment_plan_status === 'active';
+          case 'followup_due': return !!p.next_followup;
+          default: return true;
+        }
+      });
+      setPatients(filtered);
       
       // Check for new assignments
-      const newAssignments = response.data.filter((p: PatientSummary) => p.is_new_assignment);
+      const newAssignments = mapped.filter((p: any) => p.is_new_assignment);
       if (newAssignments.length > 0) {
         setShowNewAssignments(true);
       }
@@ -165,7 +171,7 @@ const ClinicianDashboardScreen = () => {
           <div className="flex justify-between items-center py-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">My Patients</h1>
-              <p className="text-gray-600">Dr. {localStorage.getItem('user_name') || 'Loading...'}</p>
+              <p className="text-gray-600">{user?.full_name || 'Clinician'}</p>
             </div>
             <Button
               onClick={handleRefresh}

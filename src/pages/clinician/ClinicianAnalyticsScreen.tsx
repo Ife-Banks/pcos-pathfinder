@@ -14,9 +14,23 @@ interface AnalyticsData {
   active_cases: number;
   resolved_cases: number;
   avg_treatment_duration_days: number;
-  condition_distribution: { pcos: number; hormonal: number; metabolic: number };
+  condition_distribution: Record<string, number>;
   outcomes: { resolved: number; under_treatment: number; referred_on: number };
 }
+
+const CONDITION_LABELS: Record<string, string> = {
+  pcos: 'PCOS',
+  maternal: 'Maternal Health',
+  cardiovascular: 'Cardiovascular',
+  mens_endocrine: "Men's Endocrine",
+  mens_reproductive: "Men's Reproductive",
+  mental_health: 'Mental Health',
+};
+
+const CONDITION_COLORS = [
+  'bg-purple-500', 'bg-pink-500', 'bg-orange-500',
+  'bg-blue-500', 'bg-teal-500', 'bg-indigo-500',
+];
 
 const ClinicianAnalyticsScreen = () => {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
@@ -55,18 +69,18 @@ const ClinicianAnalyticsScreen = () => {
   );
 
   const total = analytics.total_assigned || 1; // avoid div/0
-  const condTotal = (analytics.condition_distribution.pcos +
-    analytics.condition_distribution.hormonal +
-    analytics.condition_distribution.metabolic) || 1;
-  const outcomeTotal = (analytics.outcomes.resolved +
+  const condEntries = Object.entries(analytics.condition_distribution || {})
+    .filter(([, v]) => v > 0);
+  const condTotal = condEntries.reduce((n, [, v]) => n + v, 0);
+  const outcomeTotal = analytics.outcomes.resolved +
     analytics.outcomes.under_treatment +
-    analytics.outcomes.referred_on) || 1;
+    analytics.outcomes.referred_on;
 
-  const conditionBars = [
-    { label: 'PCOS', value: analytics.condition_distribution.pcos, color: 'bg-purple-500' },
-    { label: 'Hormonal', value: analytics.condition_distribution.hormonal, color: 'bg-pink-500' },
-    { label: 'Metabolic', value: analytics.condition_distribution.metabolic, color: 'bg-orange-500' },
-  ];
+  const conditionBars = condEntries.map(([key, value], i) => ({
+    label: CONDITION_LABELS[key] || key.replace(/_/g, ' '),
+    value,
+    color: CONDITION_COLORS[i % CONDITION_COLORS.length],
+  }));
 
   const outcomeBars = [
     { label: 'Resolved', value: analytics.outcomes.resolved, color: 'bg-green-500' },
@@ -170,7 +184,7 @@ const ClinicianAnalyticsScreen = () => {
                   </div>
                 </div>
               ))}
-              {condTotal === 1 && (
+              {condEntries.length === 0 && (
                 <p className="text-xs text-gray-400 text-center pt-2">No condition data yet</p>
               )}
             </CardContent>
@@ -189,17 +203,17 @@ const ClinicianAnalyticsScreen = () => {
                 <div key={o.label}>
                   <div className="flex justify-between text-sm mb-1">
                     <span className="font-medium text-gray-700">{o.label}</span>
-                    <span className="text-gray-500">{o.value} ({Math.round(o.value / outcomeTotal * 100)}%)</span>
+                    <span className="text-gray-500">{o.value} ({Math.round(o.value / (outcomeTotal || 1) * 100)}%)</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-2.5">
                     <div
                       className={`${o.color} h-2.5 rounded-full transition-all`}
-                      style={{ width: `${Math.round(o.value / outcomeTotal * 100)}%` }}
+                      style={{ width: `${Math.round(o.value / (outcomeTotal || 1) * 100)}%` }}
                     />
                   </div>
                 </div>
               ))}
-              {outcomeTotal === 1 && (
+              {outcomeTotal === 0 && (
                 <p className="text-xs text-gray-400 text-center pt-2">No outcome data yet</p>
               )}
             </CardContent>

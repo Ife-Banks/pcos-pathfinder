@@ -75,7 +75,9 @@ const ClinicianCommunicationScreen = () => {
         const payload = JSON.parse(atob(token.split('.')[1]));
         currentUserId.current = String(payload.user_id);
       }
-    } catch {}
+    } catch {
+      // Token missing or malformed — currentUserId stays null
+    }
   }, []);
 
   const scrollToBottom = () => {
@@ -152,7 +154,9 @@ const ClinicianCommunicationScreen = () => {
             )
           );
         }
-      } catch {}
+      } catch {
+        // Fall back to HTTP fetch on next poll
+      }
     };
 
     ws.onclose = () => {
@@ -206,7 +210,7 @@ const ClinicianCommunicationScreen = () => {
     // HTTP fallback when WebSocket is unavailable
     if (!selectedConv) return;
     try {
-      await clinicianAPI.sendPatientMessage(selectedConv.other_user.id, body);
+      await clinicianAPI.sendChatMessage(selectedConv.id, body);
       setError(null);
       setInput('');
       const optimistic: Message = {

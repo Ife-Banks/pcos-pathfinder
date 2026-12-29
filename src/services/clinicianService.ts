@@ -151,20 +151,111 @@ export const clinicianAPI = {
     return { ...body, data: all.filter((p: any) => String(p.case) === caseId) };
   },
 
+  // caseId is a PatientCase id — prescriptions are keyed by patient user id,
+  // so resolve the patient id from the case detail first.
   getPatientPrescriptions: async (caseId: string) => {
-    const res = await apiClient.get('/centers/clinician/prescriptions/');
+    const caseRes = await apiClient.get(`/centers/clinician/cases/${caseId}/`);
+    ensureSuccess(caseRes.data);
+    const patientId = caseRes.data?.data?.patient?.id;
+    if (!patientId) return { data: [] };
+    const res = await apiClient.get('/centers/clinician/prescriptions/', {
+      params: { patient: patientId },
+    });
     const body = res.data;
     ensureSuccess(body);
-    const all = body.data || [];
-    return { ...body, data: all.filter((p: any) => String(p.case) === caseId || String(p.patient) === caseId) };
+    return body;
   },
 
-  getPatientMessages: async (_caseId: string) => {
-    return { data: [] };
+  // Synthesizes a timeline from the case record, treatment plans and prescriptions
+  getPatientTimeline: async (caseId: string) => {
+    const [caseRes, plansRes, rxRes] = await Promise.all([
+      apiClient.get(`/centers/clinician/cases/${caseId}/`),
+      apiClient.get('/centers/clinician/treatment-plans/'),
+      apiClient.get('/centers/clinician/prescriptions/'),
+    ]);
+    ensureSuccess(caseRes.data);
+    ensureSuccess(plansRes.data);
+    ensureSuccess(rxRes.data);
+
+    const c = caseRes.data?.data || {};
+    const patientId = c.patient?.id;
+    const events: any[] = [];
+
+    if (c.opened_at) {
+      events.push({
+        id: `case-opened-${c.id}`,
+        type: 'treatment',
+        title: 'Case Opened',
+        description: `${c.condition_label || c.condition || 'Case'} referral received${c.severity_label ? ` (${c.severity_label} severity)` : ''}.`,
+        date: c.opened_at,
+      });
+    }
+    if (c.assigned_at) {
+      events.push({
+        id: `case-assigned-${c.id}`,
+        type: 'treatment',
+        title: 'Assigned to Clinician',
+        description: 'Case assigned for clinical review and treatment.',
+        date: c.assigned_at,
+      });
+    }
+    if (c.closed_at) {
+      events.push({
+        id: `case-closed-${c.id}`,
+        type: 'treatment',
+        title: 'Case Discharged',
+        description: 'Patient discharged from the clinician care pathway.',
+        date: c.closed_at,
+      });
+    }
+
+    for (const p of plansRes.data?.data || []) {
+      if (String(p.case) !== String(caseId)) continue;
+      events.push({
+        id: `plan-${p.id}`,
+        type: 'treatment',
+        title: `Treatment Plan: ${p.title || 'Untitled'}`,
+        description: p.description || '',
+        date: p.created_at,
+        metadata: { status: p.is_active ? 'active' : 'inactive', follow_up_days: p.follow_up_days },
+      });
+    }
+
+    for (const rx of patientId ? (rxRes.data?.data || []) : []) {
+      if (String(rx.patient_id) !== String(patientId)) continue;
+      const meds = Array.isArray(rx.medications) ? rx.medications : [];
+      const first = meds[0];
+      events.push({
+        id: `rx-${rx.id}`,
+        type: 'prescription',
+        title: `Prescription${first?.name ? `: ${first.name}` : ''}`,
+        description: meds.map((m: any) => m.name).filter(Boolean).join(', ') || 'Medication prescribed',
+        date: rx.created_at,
+        metadata: { active: rx.is_active },
+      });
+    }
+
+    events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return { data: events };
   },
 
-  getPatientTimeline: async (_id: string) => {
-    return { data: [] };
+  // Returns chat messages between this clinician and the case's patient
+  getPatientMessages: async (caseId: string) => {
+    const caseRes = await apiClient.get(`/centers/clinician/cases/${caseId}/`);
+    ensureSuccess(caseRes.data);
+    const patientId = caseRes.data?.data?.patient?.id;
+    if (!patientId) return { data: [] };
+
+    const convRes = await apiClient.get('/chat/conversations/');
+    ensureSuccess(convRes.data);
+    const conv = (convRes.data?.data || []).find(
+      (cv: any) => String(cv.other_user?.id) === String(patientId),
+    );
+    if (!conv) return { data: [] };
+
+    const msgRes = await apiClient.get(`/chat/conversations/${conv.id}/messages/`);
+    ensureSuccess(msgRes.data);
+    return msgRes.data;
   },
 
   // createPrescription and addPrescription both POST to the same endpoint
@@ -535,6 +626,17 @@ export const clinicianAPI = {
   },
 
   // ─── Chat ────────────────────────────────────────────────────────────────────
+
+  // HTTP fallback for sending a chat message when the WebSocket is unavailable
+  sendChatMessage: async (conversationId: string, body: string) => {
+    const res = await apiClient.post(
+      `/chat/clinician-conversations/${conversationId}/send/`,
+      { body },
+    );
+    const data = res.data;
+    ensureSuccess(data);
+    return data;
+  },
 
   getChatConversations: async () => {
     const res = await apiClient.get('/chat/conversations/');

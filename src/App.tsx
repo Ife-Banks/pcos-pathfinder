@@ -190,9 +190,6 @@ import ConnectedDevicesScreen from "./pages/ConnectedDevicesScreen";
 // Referral & Clinical
 import ClinicalReferralScreen from "./pages/ClinicalReferralScreen";
 import ClinicalSummaryScreen from "./pages/ClinicalSummaryScreen";
-import PatientPanelScreen from "./pages/PatientPanelScreen";
-import PatientDetailScreen from "./pages/PatientDetailScreen";
-import ClinicianExportScreen from "./pages/ClinicianExportScreen";
 // PHC Portal
 import PHCLayout from "./components/phc/PHCLayout";
 import PHCAdviceScreen from "./pages/phc/PHCAdviceScreen";
@@ -366,12 +363,12 @@ const AppRoutes = () => {
                       <Route path="users/add" element={<AdminAddUserScreen />} />
                       <Route path="users/:id" element={<AdminUserDetailScreen />} />
                       <Route path="facilities" element={<AdminFacilitiesScreen />}>
-                        <Route index element={<AdminFacilitiesScreen tab="all" />} />
-                        <Route path="all" element={<AdminFacilitiesScreen tab="all" />} />
-                        <Route path="create" element={<AdminFacilitiesScreen tab="create" />} />
-                        <Route path="lga-accounts" element={<AdminFacilitiesScreen tab="lga-accounts" />} />
-                        <Route path="lga-accounts/create" element={<AdminFacilitiesScreen tab="create-lga-account" />} />
-                        <Route path="csv-upload" element={<AdminFacilitiesScreen tab="csv-upload" />} />
+                        <Route index element={<AdminFacilitiesScreen />} />
+                        <Route path="all" element={<AdminFacilitiesScreen />} />
+                        <Route path="create" element={<AdminFacilitiesScreen />} />
+                        <Route path="lga-accounts" element={<AdminFacilitiesScreen />} />
+                        <Route path="lga-accounts/create" element={<AdminFacilitiesScreen />} />
+                        <Route path="csv-upload" element={<AdminFacilitiesScreen />} />
                       </Route>
                       <Route path="facilities/new" element={<Navigate to="/system-admin/facilities?tab=create" replace />} />
                       <Route path="facilities/:id" element={<AdminFacilityDetailScreen />} />
@@ -458,10 +455,6 @@ const AppRoutes = () => {
                     {/* Referral & Clinical */}
                     <Route path="/referral" element={<SubscriptionGate require="premium"><ClinicalReferralScreen /></SubscriptionGate>} />
                     <Route path="/clinical-summary" element={<SubscriptionGate require="premium"><ClinicalSummaryScreen /></SubscriptionGate>} />
-                    {/* Clinician Portal */}
-                    <Route path="/clinician/patients" element={<PatientPanelScreen />} />
-                    <Route path="/clinician/patient/:id" element={<PatientDetailScreen />} />
-                    <Route path="/clinician/patient/:id/export" element={<ClinicianExportScreen />} />
                     {/* Catch-all */}
                     <Route path="/rppg-capture" element={<SubscriptionGate require="active"><RppgCaptureScreen /></SubscriptionGate>} />
                     <Route path="/rppg-v8-capture" element={<SubscriptionGate require="active"><RppgV8CaptureScreen /></SubscriptionGate>} />

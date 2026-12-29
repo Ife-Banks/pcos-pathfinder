@@ -16,7 +16,7 @@ import { getLoginErrorMessage } from "@/utils/loginErrors";
 
 const ClinicianLoginScreen = () => {
   const navigate = useNavigate();
-  const { loginWithTokens } = useAuth();
+  const { loginWithTokens, logout } = useAuth();
   const [formData, setFormData] = useState<ClinicianLoginForm>({
     identifier: "",
     password: "",
@@ -77,6 +77,19 @@ const ClinicianLoginScreen = () => {
         
         if (userData?.must_change_password) {
           navigate('/change-password');
+          return;
+        }
+        if (userData?.role !== 'clinician') {
+          await logout();
+          setErrors({ general: "This account is not a clinician account. Please use the patient login." });
+          return;
+        }
+        if (!userData?.center_info?.is_verified) {
+          navigate('/clinician/pending-verification');
+          return;
+        }
+        if (userData?.center_info?.onboarded === false) {
+          navigate('/clinician/onboarding');
           return;
         }
         navigate('/clinician/dashboard');

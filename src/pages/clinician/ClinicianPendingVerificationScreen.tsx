@@ -21,7 +21,7 @@ const ClinicianPendingVerificationScreen = () => {
     
     setCheckingStatus(true);
     try {
-      const response = await authAPI.getMe(localStorage.getItem('access_token')!);
+      const response = await authAPI.getMe();
       
       if (response.data.center_info?.is_verified) {
         // Center has verified the clinician
